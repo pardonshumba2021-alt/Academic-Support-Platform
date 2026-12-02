@@ -1,0 +1,2 @@
+import DashboardLayout from "@/components/DashboardLayout";
+export default function Page() { return <DashboardLayout title="Finance"><h1 className="text-2xl font-bold text-navy">Expenses & Payables</h1><p className="mt-3 text-slate-600">Connected to Supabase finance tables (quotes, invoices, receipts, expenses, journal_entries, chart_of_accounts). Balanced journals enforced by DB trigger. See supabase/schema.sql & docs/ACCOUNTANT_CHECKLIST.md.</p></DashboardLayout>; }

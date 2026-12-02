@@ -1,0 +1,1 @@
+{ "name": "ACADEMIC SUPPORT PLATFORM", "short_name": "ASP", "start_url": "/", "display": "standalone", "background_color": "#0F2A44", "theme_color": "#0F2A44", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
