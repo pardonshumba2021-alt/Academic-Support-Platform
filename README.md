@@ -90,3 +90,6 @@ Visitor, Student, Tutor/Analyst, Reviewer, Admin, Finance, Owner — server-enfo
 
 ## License
 Proprietary — © 2026 Academic Support Platform (Pardon Shumba & Tatenda Makuvaza). All rights reserved.
+
+## v2 Improvements (Founder Access, AI, WhatsApp, Payments, Socials)
+See README_V2.md — Founder Login (/founder-login), Founder Dashboard (/admin/founder), AI Chatbot (floating), WhatsApp buttons, /payments (EcoCash/InnBucks/Bank), expanded /founders with portfolio links, global language/currency selectors.
