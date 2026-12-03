@@ -6,8 +6,15 @@ export default function Login() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError("");
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error) setError(error.message); else window.location.assign("/dashboard");
+    try {
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (authError) { setError(authError.message); return; }
+      const {data:profile,error:profileError}=await supabase.from("profiles").select("role,is_suspended").eq("id",data.user.id).maybeSingle();
+      if(profileError||!profile){setError(`Your password was accepted, but profile access failed (${profileError?.code||"missing profile"}). Contact the project administrator.`);return;}
+      if(profile.is_suspended){await supabase.auth.signOut();setError("Your account is suspended. Contact the project administrator.");return;}
+      const route=profile.role==="owner"||profile.role==="admin"?"/admin/founder":profile.role==="finance"?"/finance":profile.role==="tutor"?"/tutor":profile.role==="reviewer"?"/reviewer":"/dashboard";
+      window.location.assign(route);
+    } catch { setError("Unable to complete login. Check your connection and try again."); }
   }
   return (
     <div className="mx-auto max-w-md px-4 py-16">

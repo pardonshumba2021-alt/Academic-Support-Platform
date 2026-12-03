@@ -1,2 +1,2 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export default function Page() { return <DashboardLayout title="Administrator"><h1 className="text-2xl font-bold text-navy">Policies</h1><p className="mt-3 text-slate-600">Admin CRUD connected to Supabase tables. All actions audit-logged. See supabase/schema.sql.</p></DashboardLayout>; }
+import PlannedModule from "@/components/workspace/PlannedModule";
+export default function Page(){return <PlannedModule section="POLICY GOVERNANCE" title="Clear boundaries, consistently applied." purpose="Integrity, privacy, terms, cancellations, revisions, and retention require explicit approval." requirements={["Version policies and record onboarding/order acknowledgements against the accepted version.", "Pause potentially prohibited requests for trained human review; offer allowed learning alternatives.", "Preserve student authorship; no ghostwriting, fabricated citations/data, or detector evasion."]}/>;}

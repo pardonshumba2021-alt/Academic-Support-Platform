@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
+  if (process.env.WORKSPACE_DESIGN_PREVIEW === "true" && request.nextUrl.pathname === "/") return NextResponse.redirect(new URL("/design-preview", request.url));
+  if (process.env.WORKSPACE_DESIGN_PREVIEW === "true" && request.nextUrl.pathname === "/design-preview") return response;
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
       getAll() { return request.cookies.getAll(); },

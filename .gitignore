@@ -8,3 +8,6 @@ out/
 .vercel
 supabase/.branches
 supabase/.temp
+
+*.tsbuildinfo
+tests/workspace/results/

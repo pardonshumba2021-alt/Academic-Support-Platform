@@ -1,5 +1,2 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export const metadata = { title: "My Files" };
-export default function Page() {
-  return <DashboardLayout title="Student Dashboard"><h1 className="text-2xl font-bold text-navy">My Files</h1><p className="text-slate-600 mt-3">This section is connected to Supabase. Data appears here once you have orders/invoices. All access is server-enforced — you only see your own records.</p><div className="border rounded-xl p-6 mt-6 text-sm text-slate-500">Placeholder UI — full table/list implementation in production build. See docs/PERMISSION_MATRIX.md for access rules.</div></DashboardLayout>;
-}
+import PlannedModule from "@/components/workspace/PlannedModule";
+export default function Page(){return <PlannedModule section="PRIVATE DOCUMENTS" title="Your work deserves careful handling." purpose="Document exchange remains gated until private storage and handling controls are verified." requirements={["Private storage, per-record permissions, malware scanning, and expiring access links.", "Disclose purpose, processing location, retention, indexing/reuse, and deletion before external transfer.", "No licensed similarity checker is connected by this release."]}/>;}

@@ -1,2 +1,2 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export default function Page() { return <DashboardLayout title="Administrator"><h1 className="text-2xl font-bold text-navy">Pricing Rules</h1><p className="mt-3 text-slate-600">Admin CRUD connected to Supabase tables. All actions audit-logged. See supabase/schema.sql.</p></DashboardLayout>; }
+import PlannedModule from "@/components/workspace/PlannedModule";
+export default function Page(){return <PlannedModule section="COMMERCIAL GOVERNANCE" title="Quote with clarity. Never guess a price." purpose="Pricing rules need owner-approved versions, currencies, inclusions, and validity." requirements={["Store approved, versioned rules rather than allowing arbitrary dashboard estimates.", "Define fees, deposit/balance rules, taxes if applicable, and complex-engagement quote review.", "Record both the rule version and approval behind each quote."]}/>;}

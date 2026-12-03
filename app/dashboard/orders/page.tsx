@@ -1,5 +1,4 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export const metadata = { title: "My Orders" };
-export default function Page() {
-  return <DashboardLayout title="Student Dashboard"><h1 className="text-2xl font-bold text-navy">My Orders</h1><p className="text-slate-600 mt-3">This section is connected to Supabase. Data appears here once you have orders/invoices. All access is server-enforced — you only see your own records.</p><div className="border rounded-xl p-6 mt-6 text-sm text-slate-500">Placeholder UI — full table/list implementation in production build. See docs/PERMISSION_MATRIX.md for access rules.</div></DashboardLayout>;
-}
+import {workspaceAccess} from "@/lib/workspace/access";
+import ModuleHeading from "@/components/workspace/ModuleHeading";
+import RecordTable from "@/components/workspace/RecordTable";
+export default async function Page(){const {supabase,user}=await workspaceAccess(["student","owner","admin"]);const {data,error}=await supabase.from("orders").select("id,subject,academic_level,status,deadline,created_at,integrity_flag").eq("student_id",user.id).order("created_at",{ascending:false}).limit(100);return <><ModuleHeading section="YOUR LEARNING" title="Your progress, in one place." description="View the learning requests attached to your account. Only staff acceptance can confirm scope, capacity, or turnaround."/><RecordTable records={(data||[]).map(o=>({id:o.id,title:o.subject||"Learning request",subtitle:o.academic_level||"Level not specified",status:o.status,deadline:o.deadline,created_at:o.created_at,flagged:o.integrity_flag}))} error={error?`Your order records could not be loaded (${error.code}).`:undefined}/></>}

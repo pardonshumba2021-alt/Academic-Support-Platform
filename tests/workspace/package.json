@@ -1,0 +1,11 @@
+{
+  "name": "academic-support-workspace-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test:database": "node database.mjs", "test:browser": "node browser.mjs" },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@axe-core/playwright": "4.13.0",
+    "playwright": "1.65.2"
+  }
+}

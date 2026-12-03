@@ -1,2 +1,2 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export default function Page() { return <DashboardLayout title="Administrator"><h1 className="text-2xl font-bold text-navy">Content / Blog</h1><p className="mt-3 text-slate-600">Admin CRUD connected to Supabase tables. All actions audit-logged. See supabase/schema.sql.</p></DashboardLayout>; }
+import PlannedModule from "@/components/workspace/PlannedModule";
+export default function Page(){return <PlannedModule section="CONTENT & RESOURCES" title="Good guidance deserves a proper workflow." purpose="A dedicated home for drafts, review, approval, publication, and archiving." requirements={["Separate authoring, review, approval, publishing, and archiving, with version history.", "Use verified claims and approved metadata; never publish fabricated testimonials or unsupported qualifications.", "Keep core academic-integrity safeguards outside ordinary content-editing controls."]}/>;}

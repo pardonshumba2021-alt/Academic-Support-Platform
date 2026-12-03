@@ -1,5 +1,2 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export const metadata = { title: "Messages" };
-export default function Page() {
-  return <DashboardLayout title="Student Dashboard"><h1 className="text-2xl font-bold text-navy">Messages</h1><p className="text-slate-600 mt-3">This section is connected to Supabase. Data appears here once you have orders/invoices. All access is server-enforced — you only see your own records.</p><div className="border rounded-xl p-6 mt-6 text-sm text-slate-500">Placeholder UI — full table/list implementation in production build. See docs/PERMISSION_MATRIX.md for access rules.</div></DashboardLayout>;
-}
+import PlannedModule from "@/components/workspace/PlannedModule";
+export default function Page(){return <PlannedModule section="CONVERSATIONS" title="Learning starts with a good conversation." purpose="A dedicated, private place for case-linked messages\u2014scheduled for the operations release." requirements={["Limit access to the client and authorized participants in the relevant case.", "Use approved notification providers and consent preferences; do not leak sensitive message content.", "Provide delivery status, abuse controls, and a clear path to human escalation."]}/>;}

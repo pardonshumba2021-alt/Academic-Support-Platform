@@ -1,9 +1,9 @@
 export const PLACEHOLDER = "[PLACEHOLDER — OWNER TO CONFIRM]";
 export const CONFIRM = "[CONFIRM]";
 export const FEATURE_FLAGS = {
-  payments_enabled: process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true",
-  ai_enabled: process.env.NEXT_PUBLIC_AI_ENABLED !== "false",
-  similarity_enabled: process.env.NEXT_PUBLIC_SIMILARITY_ENABLED === "true", // Plagiarism checker DISABLED until licensed
+  payments_enabled: false,
+  ai_enabled: false, // External AI is gated; no provider is approved in this release.
+  similarity_enabled: false, // Plagiarism checker DISABLED until licensed
 };
 export const SOCIAL_DEFAULTS = {
   linkedin: "https://www.linkedin.com/in/pardon-shumba",
@@ -23,14 +23,12 @@ export const FOUNDER_EMAILS = {
   // NOTE: tatmaqinnovations@gmail.com was provided by founders — flagged as Tatmaq-affiliated. Recommend using a non-Tatmaq business email for ASP to avoid implying affiliation. Editable in Admin Settings.
 };
 export const PAYMENT_METHODS = [
-  { id: "posb-zig", name: "POSB Zig Account", account: "500008277419", desc: "POSB — Zig (ZiG) Account", currency: "ZiG / ZWL", status: "Manual reference [CONFIRM business account]" },
-  { id: "posb-usd", name: "POSB USD Account", account: "500008277435", desc: "POSB — USD Account", currency: "USD", status: "Manual reference [CONFIRM business account]" },
-  { id: "innbucks", name: "InnBucks", account: "0787700388", desc: "InnBucks mobile money", currency: "USD / ZiG", status: "Manual reference [CONFIRM]" },
-  { id: "ecocash", name: "EcoCash", account: "+263782514255", desc: "EcoCash mobile money", currency: "USD / ZiG", status: "Manual reference [CONFIRM]" },
-  { id: "onemoney", name: "OneMoney", account: "0715879061", desc: "OneMoney mobile money", currency: "USD / ZiG", status: "Manual reference [CONFIRM]" },
-  { id: "bank", name: "Bank Transfer", account: "POSB accounts above", desc: "Local & international bank transfer", currency: "USD / ZiG / EUR / GBP", status: "Manual reference [CONFIRM]" },
-  { id: "card", name: "Card", account: "—", desc: "Visa/Mastercard via hosted checkout (Phase 4)", currency: "USD / EUR / GBP", status: "Disabled until verified" },
-  { id: "paypal", name: "PayPal", account: "—", desc: "International clients", currency: "USD / EUR / GBP", status: "Disabled until verified" },
+  { id: "ecocash", name: "EcoCash", account: "—", desc: "Candidate mobile-money provider", currency: "[CONFIRM]", status: "Disabled — business account and provider approval required" },
+  { id: "onemoney", name: "OneMoney", account: "—", desc: "Candidate mobile-money provider", currency: "[CONFIRM]", status: "Disabled — business account and provider approval required" },
+  { id: "innbucks", name: "InnBucks", account: "—", desc: "Candidate mobile-money provider", currency: "[CONFIRM]", status: "Disabled — business account and provider approval required" },
+  { id: "bank", name: "Bank transfer", account: "—", desc: "Candidate bank transfer method", currency: "[CONFIRM]", status: "Disabled — legal entity and business account review required" },
+  { id: "card", name: "Card", account: "—", desc: "Candidate hosted checkout", currency: "[CONFIRM]", status: "Disabled — provider approval and sandbox verification required" },
+  { id: "paypal", name: "PayPal", account: "—", desc: "Candidate international payment option", currency: "[CONFIRM]", status: "Disabled — availability and business-account review required" },
 ];
 export const CURRENCIES = ["USD", "ZiG", "ZWL", "EUR", "GBP", "ZAR"];
 export const LANGUAGES = [

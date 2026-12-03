@@ -51,7 +51,7 @@ export default async function Home() {
       {/* PAYMENTS */}
       <section className="mx-auto max-w-7xl px-4 py-14">
         <div className="flex items-center gap-3"><CreditCard className="w-7 h-7 text-teal" /><h2 className="text-2xl font-bold text-navy">Payment Options — Local & International</h2></div>
-        <p className="text-slate-600 mt-2">Pay in USD, ZWL, EUR or GBP. Manual reference verification for EcoCash, InnBucks & bank transfers. Card/PayPal disabled until verified.</p>
+        <p className="text-slate-600 mt-2">Pay in USD, ZWL, EUR or GBP. All payment methods are disabled pending owner approval, provider verification, and business-account review.</p>
         <div className="grid md:grid-cols-3 gap-4 mt-6">
           {PAYMENT_METHODS.slice(0,3).map(p => (
             <div key={p.id} className="border rounded-xl p-5 bg-white"><p className="font-bold text-navy">{p.name}</p><p className="text-sm text-slate-600 mt-1">{p.desc}</p><p className="text-xs mt-2"><span className="bg-teal-light px-2 py-1 rounded-full">{p.currency}</span></p><p className="text-xs text-slate-500 mt-2">{p.status}</p></div>
@@ -64,9 +64,9 @@ export default async function Home() {
       <section className="bg-teal-light py-12">
         <div className="mx-auto max-w-7xl px-4 grid md:grid-cols-2 gap-8">
           <div className="bg-white rounded-xl p-6 border">
-            <Bot className="w-8 h-8 text-teal" /><h2 className="font-bold text-navy text-xl mt-2">Meet our AI Assistant 🤖</h2>
-            <p className="text-sm text-slate-600 mt-2">Tap the navy chat button (bottom right) — it welcomes you, explains services, pricing, payments, and helps you contact us via WhatsApp. It identifies itself as AI and never writes your assignments.</p>
-            <Link href="/ai" className="inline-block mt-4 bg-teal text-white px-4 py-2 rounded font-semibold text-sm">Try AI Assistant →</Link>
+            <Bot className="w-8 h-8 text-teal" /><h2 className="font-bold text-navy text-xl mt-2">AI assistance — not enabled</h2>
+            <p className="text-sm text-slate-600 mt-2">No AI provider is connected by this release. Scope, privacy, consent, and integrity controls require owner approval before activation.</p>
+            <Link href="/ai" className="inline-block mt-4 bg-teal text-white px-4 py-2 rounded font-semibold text-sm">View AI boundaries →</Link>
           </div>
           <div className="bg-white rounded-xl p-6 border">
             <Globe className="w-8 h-8 text-teal" /><h2 className="font-bold text-navy text-xl mt-2">Serving Students Worldwide 🌍</h2>

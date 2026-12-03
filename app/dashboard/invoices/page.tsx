@@ -1,5 +1,5 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export const metadata = { title: "Invoices & Receipts" };
-export default function Page() {
-  return <DashboardLayout title="Student Dashboard"><h1 className="text-2xl font-bold text-navy">Invoices & Receipts</h1><p className="text-slate-600 mt-3">This section is connected to Supabase. Data appears here once you have orders/invoices. All access is server-enforced — you only see your own records.</p><div className="border rounded-xl p-6 mt-6 text-sm text-slate-500">Placeholder UI — full table/list implementation in production build. See docs/PERMISSION_MATRIX.md for access rules.</div></DashboardLayout>;
-}
+import {workspaceAccess} from "@/lib/workspace/access";
+import ModuleHeading from "@/components/workspace/ModuleHeading";
+import DataRegister from "@/components/workspace/DataRegister";
+import {dateLabel,statusLabel} from "@/lib/workspace/model";
+export default async function Page(){const {supabase,user}=await workspaceAccess(["student","owner","admin"]);const {data,error}=await supabase.from("invoices").select("id,invoice_no,amount,currency,status,due_date").eq("student_id",user.id).order("created_at",{ascending:false}).limit(100);return <><ModuleHeading section="YOUR ACCOUNT" title="Your invoices, clearly presented." description="Invoice documents linked to your account. Online payment processing is not enabled by this release."/><DataRegister label="invoices" columns={["Invoice","Amount","Status","Due"]} error={error?`Invoices could not be loaded (${error.code}).`:undefined} rows={(data||[]).map(r=>({id:r.id,cells:[r.invoice_no,r.amount===null?"Not supplied":`${r.currency||"Currency not set"} ${Number(r.amount).toFixed(2)}`,statusLabel(r.status),dateLabel(r.due_date)],details:{Reference:r.id,"Invoice number":r.invoice_no,Status:r.status,"Due date":dateLabel(r.due_date)}}))}/></>}

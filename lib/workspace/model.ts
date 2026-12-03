@@ -1,0 +1,4 @@
+export type WorkRecord = {id:string;title:string;subtitle:string;status:string;deadline:string|null;created_at:string;flagged?:boolean;details?:Record<string,string|null>};
+export type ExecutiveData = {name:string;people:number|null;orders:number|null;enquiries:number|null;reviewCount:number|null;records:WorkRecord[];monthly:{label:string;key:string;count:number}[];audit:{id:string;action:string;entity_type:string;created_at:string}[];errors:string[];generatedAt:string;preview:boolean};
+export function statusLabel(value:string){return value.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}
+export function dateLabel(value:string|null){return value?new Date(value.length===10?value+"T12:00:00Z":value).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"Africa/Harare"}):"Not set"}
