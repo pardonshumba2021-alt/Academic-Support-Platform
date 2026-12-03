@@ -1,0 +1,1 @@
+export default function ModuleHeading({section,title,description}:{section:string;title:string;description:string}){return <div className="module-heading"><p className="eyebrow"><span className="short-rule"/>{section}</p><h1>{title}</h1><p>{description}</p></div>}

@@ -1,0 +1,2 @@
+import PlannedModule from "@/components/workspace/PlannedModule";
+export default function Page(){return <PlannedModule section="PRIVATE DOCUMENTS" title="Your work deserves careful handling." purpose="Document exchange remains gated until private storage and handling controls are verified." requirements={["Private storage, per-record permissions, malware scanning, and expiring access links.", "Disclose purpose, processing location, retention, indexing/reuse, and deletion before external transfer.", "No licensed similarity checker is connected by this release."]}/>;}
