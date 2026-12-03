@@ -1,2 +1,0 @@
-import PlannedModule from "@/components/workspace/PlannedModule";
-export default function Page(){return <PlannedModule section="YOUR LEARNING" title="Make space for your next session." purpose="Tutoring and coaching appointments belong here once scheduling is implemented." requirements={["Show confirmed sessions, time zone, assigned contact, and rescheduling rules.", "Do not confirm a time or turnaround before staff accepts it.", "Connect external calendars or meeting providers only after approval and consent."]}/>;}

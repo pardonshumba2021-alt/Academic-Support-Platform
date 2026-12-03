@@ -11,3 +11,6 @@ supabase/.temp
 
 *.tsbuildinfo
 tests/workspace/results/
+
+# Update packages must be extracted into the repository root.
+/replacement-files/
