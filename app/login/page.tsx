@@ -1,15 +1,13 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
 export default function Login() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState("");
-  const router = useRouter();
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError("");
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setError(error.message); else router.push("/dashboard");
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (error) setError(error.message); else window.location.assign("/dashboard");
   }
   return (
     <div className="mx-auto max-w-md px-4 py-16">

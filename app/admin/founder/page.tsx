@@ -23,17 +23,8 @@ const nav = [
 export default async function FounderDashboard() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = user ? await supabase.from("profiles").select("*").eq("id", user.id).single() : { data: null };
+  const { data: profile } = user ? await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle() : { data: null };
   const isFounder = profile?.role === "owner" || profile?.role === "admin";
-
-  // Live counts (RLS: owner sees all)
-  const [usersRes, ordersRes, invoicesRes, auditRes, enquiriesRes] = await Promise.all([
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
-    supabase.from("orders").select("id", { count: "exact", head: true }),
-    supabase.from("invoices").select("id, amount, status", { count: "exact" }),
-    supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(10),
-    supabase.from("enquiries").select("*").order("created_at", { ascending: false }).limit(5),
-  ]);
 
   if (!isFounder) {
     return (
@@ -47,6 +38,15 @@ export default async function FounderDashboard() {
       </DashboardLayout>
     );
   }
+
+  // Live counts (RLS: owner sees all)
+  const [usersRes, ordersRes, invoicesRes, auditRes, enquiriesRes] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("orders").select("id", { count: "exact", head: true }),
+    supabase.from("invoices").select("id, amount, status", { count: "exact" }),
+    supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(10),
+    supabase.from("enquiries").select("*").order("created_at", { ascending: false }).limit(5),
+  ]);
 
   const totalUsers = usersRes.count || 0;
   const totalOrders = ordersRes.count || 0;
@@ -106,7 +106,7 @@ export default async function FounderDashboard() {
       </section>
 
       <div className="bg-amber/10 border border-amber rounded-xl p-4 mt-6 text-sm">
-        <b>🔐 Founder Powers:</b> You have <b>owner</b> access — users, orders, messages, files, finance, ledger, reports, content, policies, audit logs, and settings. Every action you take is audit-logged. Use <b>Admin → Settings</b> to update WhatsApp number, social links, founder portfolio URLs, and payment methods anytime.
+        <b>🔐 Founder Powers:</b> You have <b>owner</b> access — users, orders, messages, files, finance, ledger, reports, content, policies, audit logs, and settings. Audit-log coverage must be verified before relying on it. Use <b>Admin → Settings</b> to update WhatsApp number, social links, founder portfolio URLs, and payment methods anytime.
       </div>
     </DashboardLayout>
   );

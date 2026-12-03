@@ -6,9 +6,8 @@ export default function Register() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const supabase = createClient();
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { full_name: name.trim() } } });
     if (error) { setMsg(error.message); return; }
-    if (data.user) await supabase.from("profiles").insert({ id: data.user.id, email, full_name: name, role: "student" });
     setMsg("Account created. Please verify your email, then login.");
   }
   return (
