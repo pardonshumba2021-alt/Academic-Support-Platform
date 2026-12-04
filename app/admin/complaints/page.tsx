@@ -1,2 +1,2 @@
-import PlannedModule from "@/components/workspace/PlannedModule";
-export default function Page(){return <PlannedModule section="QUALITY & RESOLUTION" title="Listen carefully. Resolve transparently." purpose="A private complaints and escalation workflow, with recorded reasons and decision history." requirements={["Restrict complaints to authorized staff and the relevant client.", "Record acknowledgement, investigation, escalation, outcome, and appeal/resolution notes.", "Use approved refund/cancellation rules with independent financial approvals when required."]}/>;}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/admin/manage/complaints')}

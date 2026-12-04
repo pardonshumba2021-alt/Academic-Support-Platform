@@ -13,7 +13,7 @@ export default function WorkspaceShell({ children, name, role, kind="founder", p
  const [mobile,setMobile]=useState(false), [search,setSearch]=useState(false), [term,setTerm]=useState(""), [menu,setMenu]=useState(false), [signingOut,setSigningOut]=useState(false), [error,setError]=useState("");
  const sidebarRef=useRef<HTMLElement>(null);
  const searchRef=useRef<HTMLInputElement>(null); const dialogRef=useRef<HTMLDialogElement>(null);
- const groups=navigationFor(kind);
+ const groups=[...navigationFor(kind),{label:"DELEGATED CONTROLS",items:[{href:"/manage",label:"My management permissions",icon:ShieldCheck}]}];
  const allPages=kind === "founder" || kind === "finance" && ["owner","admin"].includes(role) ? searchablePages : groups.flatMap(g=>g.items);
  const results=allPages.filter((x,i,a)=>a.findIndex(v=>v.href===x.href)===i && x.label.toLowerCase().includes(term.toLowerCase()));
  const current=allPages.find(x=>x.href===path)?.label || (path.startsWith("/design-preview") ? "Overview" : "Workspace");

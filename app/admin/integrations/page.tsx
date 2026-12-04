@@ -1,2 +1,2 @@
-import Integrations from "@/components/workspace/Integrations";
-export default function Page(){return <Integrations/>}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/admin/manage/integrations')}

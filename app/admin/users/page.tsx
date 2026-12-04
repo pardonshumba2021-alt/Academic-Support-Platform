@@ -1,6 +1,2 @@
-import ModuleHeading from "@/components/workspace/ModuleHeading";
-import DataRegister from "@/components/workspace/DataRegister";
-import {workspaceAccess} from "@/lib/workspace/access";
-import {dateLabel,statusLabel} from "@/lib/workspace/model";
-import { ShieldCheck } from "lucide-react";
-export default async function Page(){const {supabase}=await workspaceAccess(["owner","admin"]);const {data,error}=await supabase.from("profiles").select("id,full_name,email,role,is_suspended,created_at").order("created_at",{ascending:false}).limit(200);return <><ModuleHeading section="PEOPLE & ACCESS" title="The people behind the platform." description="A clear view of registered profiles and current roles. Access should always match a person's responsibilities."/><DataRegister label="people" columns={["Name","Email","Role","Account"]} error={error?`Profiles query failed (${error.code}).`:undefined} rows={(data||[]).map(r=>({id:r.id,cells:[r.full_name,r.email,statusLabel(r.role),r.is_suspended?"Suspended":"Not suspended"],details:{"User ID":r.id,"Full name":r.full_name,Email:r.email,Role:r.role,Joined:dateLabel(r.created_at),"Suspension flag":String(r.is_suspended)}}))}/><div className="info-note"><ShieldCheck size={18}/><span>Role and suspension changes are intentionally not ordinary profile edits. Use trusted project administration until a dual-control, audited access-management workflow is implemented. Latest 200 profiles shown.</span></div></>}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/admin/manage/access')}

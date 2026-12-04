@@ -1,13 +1,2 @@
-import Link from "next/link";
-export const metadata = { title: "Blog & Free Resources" };
-export default function Page() {
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
-      <h1 className="text-3xl font-bold text-navy">Blog & Free Resources</h1>
-      <div className="prose mt-6 space-y-4 text-slate-700">
-<p>Free study-skills guides, referencing explainers, and statistics basics. Articles go through Draft → Review → Approval → Publishing workflow. No fake claims.</p>
-</div>
-      <Link href="/" className="inline-block mt-8 bg-navy text-white px-5 py-2.5 rounded font-semibold">← Back Home</Link>
-    </div>
-  );
-}
+import Link from 'next/link';import {createClient} from '@/lib/supabase/server';
+export default async function Page(){const {data,error}=await createClient().from('content_posts').select('id,title,excerpt,body').eq('status','published').order('created_at',{ascending:false}).limit(50);return <div className="mx-auto max-w-4xl px-4 py-14"><h1 className="text-3xl font-bold text-navy">Resources & learning guides</h1><div className="space-y-7 mt-8">{(data||[]).map(r=><article key={r.id} className="border rounded-xl p-6"><h2 className="text-xl font-semibold text-navy">{r.title}</h2>{r.excerpt&&<p className="text-slate-500 my-4">{r.excerpt}</p>}<div className="public-copy text-slate-700">{r.body}</div></article>)}{!data?.length&&<p className="text-slate-600">{error?'Resources are temporarily unavailable.':'No articles have been published yet.'}</p>}</div></div>}

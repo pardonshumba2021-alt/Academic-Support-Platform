@@ -1,10 +1,12 @@
+import {publicRates,rateLabel} from '@/lib/management/pricing';
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 export default async function ServiceDetail({ params }: { params: { slug: string } }) {
   const supabase = createClient();
-  const { data: s } = await supabase.from("services").select("*").eq("slug", params.slug).single();
+  const { data: s } = await supabase.from("services").select("*").eq("slug", params.slug).eq("is_active",true).single();
   if (!s) notFound();
+  const rate=rateLabel(await publicRates(),s.id);
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       <p className="text-teal font-semibold text-sm">{s.category}</p>
@@ -18,8 +20,8 @@ export default async function ServiceDetail({ params }: { params: { slug: string
         </div>
         <aside className="bg-grey-light rounded-xl p-6 h-fit">
           <p><b>Format:</b> {s.format}</p><p className="mt-2"><b>Prerequisites:</b> {s.prerequisites}</p>
-          <p className="mt-2"><b>Turnaround:</b> {s.turnaround_placeholder}</p>
-          <p className="mt-2"><b>Price:</b> {s.price_placeholder} {s.currency}</p>
+          <p className="mt-2"><b>Turnaround:</b> {s.turnaround_placeholder && !s.turnaround_placeholder.includes('[PLACEHOLDER')?s.turnaround_placeholder:'Agreed after scope review'}</p>
+          <p className="mt-2"><b>Price:</b> {rate||(s.price_placeholder && !s.price_placeholder.includes('[PLACEHOLDER')?s.price_placeholder:'Request a quote')}</p>
           <p className="text-xs text-slate-500 mt-2">Final quote after staff review. No grades/detector outcomes promised.</p>
           <Link href="/dashboard/orders/new" className="block text-center mt-4 bg-teal text-white py-3 rounded font-bold">Start Enquiry →</Link>
           <Link href="/integrity-policy" className="block text-center mt-2 text-teal text-sm underline">Integrity Policy</Link>

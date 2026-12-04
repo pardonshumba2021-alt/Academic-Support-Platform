@@ -11,7 +11,7 @@ export default function ServiceCard({ service }: { service: Service }) {
         <span className="bg-teal-light text-teal-dark px-2 py-1 rounded-full">{service.format}</span>
         <span className="bg-amber/20 px-2 py-1 rounded-full">Student-authored only</span>
       </div>
-      <p className="text-xs text-slate-500 mt-3">Turnaround: {service.turnaround_placeholder || PLACEHOLDER} • Price: {service.price_placeholder || PLACEHOLDER}</p>
+      <p className="text-xs text-slate-500 mt-3">Turnaround: {service.turnaround_placeholder && !service.turnaround_placeholder.includes('[PLACEHOLDER') ? service.turnaround_placeholder : 'Agreed after scope review'} • Price: {service.price_placeholder && !service.price_placeholder.includes('[PLACEHOLDER') ? service.price_placeholder : 'Request a quote'}</p>
       <Link href={`/services/${service.slug}`} className="inline-block mt-4 bg-navy text-white px-4 py-2 rounded text-sm font-semibold hover:bg-navy-light">View Details →</Link>
     </article>
   );

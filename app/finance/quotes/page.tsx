@@ -1,2 +1,2 @@
-import GatedFinanceModule from "@/components/workspace/GatedFinanceModule";
-export default function Page(){return <GatedFinanceModule section="quotes"/>}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/finance/manage/quotes')}
