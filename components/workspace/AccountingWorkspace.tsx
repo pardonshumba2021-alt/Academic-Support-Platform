@@ -121,9 +121,26 @@ export default function AccountingWorkspace({role,config,accounts,journals,lines
  async function prepareJournal(e:React.FormEvent){e.preventDefault();const entry={...journal,lines:journal.lines.map(l=>({...l,debit:l.debit||"0",credit:l.credit||"0"}))};const ok=await call("prepare_accounting_journal",{p_entry:entry},"Balanced journal saved atomically as a draft. It is not posted until separately approved and executed.");if(ok)setJournal(j=>({...j,narration:"",lines:[{account_id:"",debit:"",credit:"",memo:""},{account_id:"",debit:"",credit:"",memo:""}]}));}
  const activeReviewed=accounts.filter(a=>a.is_active&&a.is_reviewed);
  const ready=!!config.posting_enabled;
+ const missingGates:string[]=[];
+ if(!config.accounting_basis)missingGates.push("accounting basis");
+ if(!config.reporting_currency)missingGates.push("reporting currency");
+ if(config.currency_precision===null||config.currency_precision===undefined)missingGates.push("decimal places");
+ if(String(config.rounding_rule||"").trim().length<10)missingGates.push("rounding rule (min 10 chars)");
+ if(!config.tax_status||config.tax_status==="unresolved"||String(config.tax_jurisdiction||"").trim().length<2||String(config.tax_treatment||"").trim().length<10)missingGates.push("tax resolution & treatment");
+ if(String(config.fx_rate_source||"").trim().length<5||String(config.fx_date_policy||"").trim().length<5||String(config.exchange_difference_treatment||"").trim().length<10)missingGates.push("foreign-exchange policy");
+ const reviewMissingFields=owner?(["reviewer_name","qualification","relationship_to_partnership","scope_reviewed","reviewed_on","conclusions","supporting_document_reference"] as const).filter(k=>!String(review?.[k]||"").trim()):[];
+ if(owner&&reviewMissingFields.length>0)missingGates.push(`professional-review evidence (${reviewMissingFields.length} field${reviewMissingFields.length===1?"":"s"} remaining)`);
+ if(activeReviewed.length<2)missingGates.push("at least 2 reviewed & active accounts");
+ if(!ready)missingGates.push("Enable journal posting toggle");
+ const allGatesReady=missingGates.length===0;
+ const reviewNote=owner?` · ${review?.review_type==="independent_external"?"independent external review":"internal founder review"} evidence on file`:"";
  return <>
   <ModuleHeading section="ACCOUNTING · OWNER CONTROL CENTRE" title="Decisions first. Posting only after review." description="Configure the accountant's actual decisions, maintain the chart, keep professional evidence accurately described, then prepare, approve and execute complete balanced journals."/>
-  <div className="info-note"><ShieldCheck size={18}/><span><strong>Accounting configuration is unresolved until you enter and approve the actual decisions.</strong> This screen does not provide an accounting opinion. Journals are currently restricted to one reporting currency per entry; foreign-currency posting is rejected until an approved and tested exchange workflow exists.</span></div>
+  {allGatesReady?(
+   <div className="governance-success" style={{display:"flex",gap:11,alignItems:"flex-start",margin:"20px 0"}}><ShieldCheck size={18} style={{flexShrink:0,marginTop:2}}/><span><strong>Accounting configuration saved &amp; journal posting enabled.</strong> Active setup: <strong>{String(config.accounting_basis).toUpperCase()}</strong> basis · reporting currency <strong>{config.reporting_currency}</strong> · <strong>{activeReviewed.length}</strong> reviewed active accounts{reviewNote}. Note: journals post in <strong>{config.reporting_currency}</strong> only (convert foreign-currency amounts such as ZWG at your approved spot rate and record the original amount &amp; rate in the line memo). This screen does not constitute an external accounting opinion.</span></div>
+  ):(
+   <div className="info-note"><ShieldCheck size={18} style={{flexShrink:0}}/><span><strong>Accounting posting checklist incomplete.</strong> Still required before journals can execute: <strong>{missingGates.join(" · ")}</strong>. Journals post in your reporting currency only ({config.reporting_currency||"set reporting currency first"}); this screen does not provide an external accounting opinion.</span></div>
+  )}
   <div className="panel" style={{marginBottom:18}}><div className="panel-body" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>{[["configuration","Accounting & approvals"],["accounts","Chart of accounts"],["professional","Professional-review evidence"],["journals","Journal posting"],["periods","Period closure"],["audit","Audit evidence"]].filter(([id])=>owner||!(["configuration","professional"] as string[]).includes(id)).map(([id,title])=><button key={id} className={`table-tab ${tab===id?"selected":""}`} onClick={()=>{setTab(id);setMessage("")}}>{title}</button>)}</div></div>
   {message&&<p role={isError?"alert":"status"} className={isError?"error-note":"governance-success"}>{message}</p>}
   {tab==="configuration"&&<section className="panel"><div className="panel-header"><div><h2>Accounting & approval configuration</h2><p>Enter actual, reviewed choices. Unknown items must remain blank/unresolved. Saving settings alone does not enable posting.</p></div><span className={`badge ${ready?"blue":"amber"}`}>{ready?"Posting enabled":"Posting disabled"}</span></div><form className="panel-body" onSubmit={saveConfig}>{!owner&&<p className="quiet-note">Read-only for your finance role. An active owner controls these decisions.</p>}<fieldset disabled={!owner} style={{border:0,padding:0,margin:0}}><div className="governance-form-grid">
