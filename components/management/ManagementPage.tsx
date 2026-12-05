@@ -6,6 +6,7 @@ import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import SettingEditor from "./SettingEditor";
+import FoundersEditor from "./FoundersEditor";
 import EntityManager from "./EntityManager";
 import AccessEditor from "./AccessEditor";
 import HistoryExportBar from "./HistoryExportBar";
@@ -160,9 +161,17 @@ export default async function ManagementPage({
         <ModuleHeading
           section="SAVED CONFIGURATION"
           title={def.title}
-          description="Not hard-coded. Edit, save, and review each revision."
+          description={
+            key === "founders"
+              ? "Upload profile portraits, photo galleries, and videos (up to 50 MB or YouTube/Vimeo links), and manage biographies, contacts, social handles, and essential links."
+              : "Not hard-coded. Edit, save, and review each revision."
+          }
         />
-        <SettingEditor key={key} settingKey={key} row={data} />
+        {key === "founders" ? (
+          <FoundersEditor row={data} />
+        ) : (
+          <SettingEditor key={key} settingKey={key} row={data} />
+        )}
       </>
     );
   }

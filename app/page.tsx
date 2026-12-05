@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Search, Mail, Phone, MessageCircle } from "lucide-react";
+import { Search, Mail, Phone, MessageCircle, Sparkles } from "lucide-react";
 import { publicRates, rateLabel } from "@/lib/management/pricing";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { createClient } from "@/lib/supabase/server";
 import ServiceCard from "@/components/ServiceCard";
 import PaymentMethodsSection from "@/components/PaymentMethodsSection";
+import { FounderAvatar } from "@/components/FounderMediaViewer";
 
 export default async function Home() {
   const [rates, c, supabase] = await Promise.all([
@@ -55,6 +56,13 @@ export default async function Home() {
           <div className="flex flex-wrap gap-3 mt-6">
             <Link href="/services" className="bg-amber text-navy px-5 py-3 rounded-full font-bold">
               Browse services
+            </Link>
+            <Link
+              href="/ai"
+              className="border border-amber/70 bg-amber/15 text-amber px-5 py-3 rounded-full font-semibold inline-flex items-center gap-1.5 hover:bg-amber hover:text-navy transition"
+            >
+              <Sparkles size={15} />
+              Ask AI Assistant
             </Link>
             <Link href="/contact" className="border border-white/40 px-5 py-3 rounded-full">
               Discuss your learning goals
@@ -131,16 +139,26 @@ export default async function Home() {
               Both co-founders are available to answer enquiries and support students.
             </p>
           </div>
-          <Link href="/contact" className="text-teal font-semibold text-sm hover:underline">
-            All contact details →
-          </Link>
+          <div className="flex flex-wrap gap-4 text-sm font-semibold">
+            <Link href="/founders" className="text-navy hover:text-teal hover:underline">
+              Bios, videos &amp; links →
+            </Link>
+            <Link href="/contact" className="text-teal hover:underline">
+              All contact details →
+            </Link>
+          </div>
         </div>
         <div className="grid md:grid-cols-2 gap-6 mt-6">
           {contacts.map((f) => (
             <article className="border border-slate-200 rounded-2xl p-6 bg-white flex flex-col justify-between gap-4" key={f.key}>
               <div>
-                <h3 className="font-bold text-lg text-navy">{f.name}</h3>
-                {f.role && <p className="text-xs font-semibold text-teal mt-0.5">{f.role}</p>}
+                <div className="flex items-start gap-3.5">
+                  <FounderAvatar founder={f} size="sm" />
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-lg text-navy leading-tight">{f.name}</h3>
+                    {f.role && <p className="text-xs font-semibold text-teal mt-0.5">{f.role}</p>}
+                  </div>
+                </div>
                 <p className="text-sm text-slate-600 mt-3 public-copy">
                   {f.bio || "Co-Founder — biography pending owner update."}
                 </p>

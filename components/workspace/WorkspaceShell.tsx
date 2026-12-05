@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { navigationFor, searchablePages, type WorkspaceKind } from "@/lib/workspace/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { BackButton, useTrackInSiteHistory } from "@/components/BackButton";
 
 const ROUTE_ALIASES: Record<string, string> = {
   "/admin/manage/enquiries": "/admin/enquiries",
@@ -51,6 +52,7 @@ export default function WorkspaceShell({
   previewPath,
 }: Props) {
   const actualPath = usePathname();
+  useTrackInSiteHistory();
   const path = preview && previewPath ? previewPath : actualPath;
   const normalizedPath = ROUTE_ALIASES[path] || path;
   const [prevPath, setPrevPath] = useState(path);
@@ -310,6 +312,10 @@ export default function WorkspaceShell({
             >
               <Menu size={21} />
             </button>
+            {!preview &&
+              !["/admin/founder", "/finance", "/dashboard", "/tutor", "/manage"].includes(path) && (
+                <BackButton variant="workspace" />
+              )}
             <span className="breadcrumb-root">Workspace</span>
             <span className="breadcrumb-separator">/</span>
             <strong>{current}</strong>

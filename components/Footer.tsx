@@ -12,7 +12,7 @@ import {
   Mail,
   Phone,
 } from "lucide-react";
-import { buildFounderContacts } from "@/lib/documents/brand";
+import { buildFounderContacts, founderSocialEntries } from "@/lib/documents/brand";
 import type { SocialLinks } from "@/lib/types";
 
 const ICONS: Record<string, any> = {
@@ -124,28 +124,28 @@ export default function Footer({
           <p className="font-semibold mb-3">Connect With Founders</p>
           <div className="space-y-3 text-xs text-white/80">
             {contacts.map((c) => {
-              const socials = [
-                { label: `${c.name} LinkedIn`, url: c.linkedin, Icon: Linkedin },
-                { label: `${c.name} Facebook`, url: c.facebook, Icon: Facebook },
-                { label: `${c.name} TikTok`, url: c.tiktok, Icon: Music2 },
-              ].filter((s) => s.url);
+              const socials = founderSocialEntries(c);
               if (!socials.length) return null;
               return (
                 <div key={c.key}>
                   <p className="text-white/60 mb-1.5">{c.shortName}</p>
                   <div className="flex flex-wrap gap-2">
-                    {socials.map(({ label, url, Icon }) => (
-                      <a
-                        key={label}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={label}
-                        className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-teal"
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                      </a>
-                    ))}
+                    {socials.map((s) => {
+                      const Icon = ICONS[s.id] || Globe;
+                      return (
+                        <a
+                          key={s.id}
+                          href={s.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${c.name} ${s.label}`}
+                          title={`${c.name} — ${s.label}`}
+                          className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-teal"
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               );

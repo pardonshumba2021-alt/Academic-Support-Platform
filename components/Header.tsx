@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X, MessageCircle } from "lucide-react";
+import { Menu, X, MessageCircle, Sparkles } from "lucide-react";
 import { WHATSAPP_LINK } from "@/lib/constants";
 import { buildFounderContacts } from "@/lib/documents/brand";
 import SocialLinksRow, { validSocialEntries } from "./SocialLinks";
@@ -46,6 +46,13 @@ export default function Header({
             <span className="hidden md:inline text-white/80">
               Service languages: {business?.languages || "English"}
             </span>
+            <Link
+              href="/ai"
+              className="border border-amber/70 bg-amber/15 text-amber px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1 hover:bg-amber hover:text-navy transition"
+            >
+              <Sparkles className="w-3 h-3" />
+              AI Assistant
+            </Link>
             {waContacts.length > 0 ? (
               waContacts.map((c) => (
                 <a
@@ -172,6 +179,14 @@ export default function Header({
               {l.label}
             </Link>
           ))}
+          <Link
+            href="/ai"
+            onClick={() => setOpen(false)}
+            className="text-amber font-semibold inline-flex items-center gap-1.5"
+          >
+            <Sparkles className="w-4 h-4" />
+            AI Assistant
+          </Link>
           <Link
             href="/founder-login"
             onClick={() => setOpen(false)}

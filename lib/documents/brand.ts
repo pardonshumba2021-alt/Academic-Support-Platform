@@ -7,6 +7,21 @@ export type PaymentChannel = {
   subtitle: string;
 };
 
+export type FounderImage = {
+  url: string;
+  caption?: string;
+};
+
+export type FounderVideo = {
+  url: string;
+  title?: string;
+};
+
+export type FounderCustomLink = {
+  label: string;
+  url: string;
+};
+
 export type FounderContact = {
   key: "pardon" | "tatenda";
   name: string;
@@ -18,9 +33,19 @@ export type FounderContact = {
   phoneHref: string;
   whatsapp: string;
   whatsappUrl: string;
+  photoUrl: string;
+  videoUrl: string;
+  gallery: FounderImage[];
+  videos: FounderVideo[];
   linkedin: string;
   facebook: string;
+  instagram: string;
+  x: string;
   tiktok: string;
+  youtube: string;
+  github: string;
+  website: string;
+  links: FounderCustomLink[];
 };
 
 export type DocumentBrand = {
@@ -41,9 +66,95 @@ export type DocumentBrand = {
   contacts: FounderContact[];
 };
 
-function safeHttpUrl(raw: unknown): string {
+export function safeHttpUrl(raw: unknown): string {
   const s = String(raw || "").trim();
-  return /^https?:\/\//i.test(s) ? s : "";
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  return "";
+}
+
+export function normalizeSocialUrl(
+  platform: "linkedin" | "facebook" | "instagram" | "x" | "tiktok" | "youtube" | "github" | "website",
+  raw: unknown,
+): string {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  const handle = s.replace(/^@+/, "").trim();
+  if (!handle) return "";
+  switch (platform) {
+    case "instagram":
+      return `https://www.instagram.com/${encodeURIComponent(handle)}`;
+    case "x":
+      return `https://x.com/${encodeURIComponent(handle)}`;
+    case "tiktok":
+      return `https://www.tiktok.com/@${encodeURIComponent(handle)}`;
+    case "youtube":
+      return `https://www.youtube.com/@${encodeURIComponent(handle)}`;
+    case "github":
+      return `https://github.com/${encodeURIComponent(handle)}`;
+    case "linkedin":
+      return `https://www.linkedin.com/in/${encodeURIComponent(handle)}`;
+    case "facebook":
+      return `https://www.facebook.com/${encodeURIComponent(handle)}`;
+    case "website":
+      return /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(s) ? `https://${s}` : "";
+  }
+}
+
+export function parseArrayField<T>(raw: unknown): T[] {
+  if (Array.isArray(raw)) return raw as T[];
+  if (typeof raw === "string" && raw.trim().startsWith("[")) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export function toVideoEmbed(
+  url: string,
+): { kind: "native"; src: string } | { kind: "iframe"; src: string } | { kind: "link"; src: string } {
+  const clean = safeHttpUrl(url);
+  if (!clean) return { kind: "link", src: "" };
+  try {
+    const u = new URL(clean);
+    const host = u.hostname.replace(/^www\./, "").toLowerCase();
+    // YouTube watch / shorts / youtu.be / embed
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      if (u.pathname === "/watch" && u.searchParams.get("v")) {
+        return {
+          kind: "iframe",
+          src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(u.searchParams.get("v")!)}`,
+        };
+      }
+      const m = u.pathname.match(/^\/(shorts|embed)\/([A-Za-z0-9_-]{6,})/);
+      if (m) {
+        return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${m[2]}` };
+      }
+    }
+    if (host === "youtu.be") {
+      const id = u.pathname.replace(/^\//, "").split("/")[0];
+      if (/^[A-Za-z0-9_-]{6,}$/.test(id)) {
+        return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}` };
+      }
+    }
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const m = u.pathname.match(/(\d{6,})/);
+      if (m) {
+        return { kind: "iframe", src: `https://player.vimeo.com/video/${m[1]}` };
+      }
+    }
+    if (/\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i.test(u.pathname) || u.pathname.includes("/storage/v1/object/public/")) {
+      return { kind: "native", src: clean };
+    }
+  } catch {
+    // fall through
+  }
+  return { kind: "link", src: clean };
 }
 
 export function whatsappHrefFor(digits: string, message?: string): string {
@@ -63,48 +174,98 @@ export function buildFounderContacts(
   const greeting = (name: string) =>
     `Hello ${name} (ACADEMIC SUPPORT PLATFORM), I would like academic support assistance.`;
 
-  const pardonName = String(f.pardon_name || "Pardon Shumba").trim() || "Pardon Shumba";
-  const pardonPhone = String(f.pardon_phone || b.phone || "+263 787 700 388").trim();
-  const pardonWa = String(f.pardon_whatsapp || b.whatsapp || pardonPhone).replace(/\D/g, "");
-  const pardonEmail = String(f.pardon_email || b.public_email || "pardonshumba2021@gmail.com").trim();
+  const parseFounder = (
+    key: "pardon" | "tatenda",
+    fallback: { name: string; role: string; email: string; phone: string; whatsapp: string },
+  ): FounderContact => {
+    const name = String(f[`${key}_name`] || fallback.name).trim() || fallback.name;
+    const phone = String(f[`${key}_phone`] || fallback.phone).trim();
+    const wa = String(f[`${key}_whatsapp`] || fallback.whatsapp || phone).replace(/\D/g, "");
+    const email = String(f[`${key}_email`] || fallback.email).trim();
 
-  const tatendaName = String(f.tatenda_name || "Tatenda Makuvaza").trim() || "Tatenda Makuvaza";
-  const tatendaPhone = String(f.tatenda_phone || "+263 782 514 255").trim();
-  const tatendaWa = String(f.tatenda_whatsapp || tatendaPhone).replace(/\D/g, "");
-  const tatendaEmail = String(f.tatenda_email || "tatendamakuvaza3@gmail.com").trim();
+    const gallery = parseArrayField<any>(f[`${key}_gallery`])
+      .map((item) => ({
+        url: safeHttpUrl(typeof item === "string" ? item : item?.url),
+        caption: typeof item === "object" && item?.caption ? String(item.caption).trim() : "",
+      }))
+      .filter((x) => x.url);
+
+    const videoUrl = safeHttpUrl(f[`${key}_video_url`]);
+    const videosList = parseArrayField<any>(f[`${key}_videos`])
+      .map((item) => ({
+        url: safeHttpUrl(typeof item === "string" ? item : item?.url),
+        title: typeof item === "object" && item?.title ? String(item.title).trim() : "",
+      }))
+      .filter((x) => x.url);
+
+    const allVideos: FounderVideo[] =
+      videoUrl && !videosList.some((v) => v.url === videoUrl)
+        ? [{ url: videoUrl, title: `Introduction — ${name}` }, ...videosList]
+        : videosList;
+
+    const links = parseArrayField<any>(f[`${key}_links`])
+      .map((item) => ({
+        label: String(item?.label || "").trim(),
+        url: normalizeSocialUrl("website", item?.url) || safeHttpUrl(item?.url),
+      }))
+      .filter((x) => x.label && x.url);
+
+    return {
+      key,
+      name,
+      shortName: name.split(/\s+/)[0] || (key === "pardon" ? "Pardon" : "Tatenda"),
+      role: String(f[`${key}_role`] || fallback.role).trim(),
+      bio: String(f[`${key}_bio`] || "").trim(),
+      email,
+      phone,
+      phoneHref: phone.replace(/[^\d+]/g, ""),
+      whatsapp: wa,
+      whatsappUrl: whatsappHrefFor(wa, greeting(name)),
+      photoUrl: safeHttpUrl(f[`${key}_photo_url`]),
+      videoUrl,
+      gallery,
+      videos: allVideos,
+      linkedin: normalizeSocialUrl("linkedin", f[`${key}_linkedin`]),
+      facebook: normalizeSocialUrl("facebook", f[`${key}_facebook`]),
+      instagram: normalizeSocialUrl("instagram", f[`${key}_instagram`]),
+      x: normalizeSocialUrl("x", f[`${key}_x`]),
+      tiktok: normalizeSocialUrl("tiktok", f[`${key}_tiktok`]),
+      youtube: normalizeSocialUrl("youtube", f[`${key}_youtube`]),
+      github: normalizeSocialUrl("github", f[`${key}_github`]),
+      website: normalizeSocialUrl("website", f[`${key}_website`]),
+      links,
+    };
+  };
 
   return [
-    {
-      key: "pardon",
-      name: pardonName,
-      shortName: pardonName.split(/\s+/)[0] || "Pardon",
-      role: String(f.pardon_role || "Co-Founder — Social Work & Development").trim(),
-      bio: String(f.pardon_bio || "").trim(),
-      email: pardonEmail,
-      phone: pardonPhone,
-      phoneHref: pardonPhone.replace(/[^\d+]/g, ""),
-      whatsapp: pardonWa,
-      whatsappUrl: whatsappHrefFor(pardonWa, greeting(pardonName)),
-      linkedin: safeHttpUrl(f.pardon_linkedin),
-      facebook: safeHttpUrl(f.pardon_facebook),
-      tiktok: "",
-    },
-    {
-      key: "tatenda",
-      name: tatendaName,
-      shortName: tatendaName.split(/\s+/)[0] || "Tatenda",
-      role: String(f.tatenda_role || "Co-Founder — Forensic Accounting & Data Analysis").trim(),
-      bio: String(f.tatenda_bio || "").trim(),
-      email: tatendaEmail,
-      phone: tatendaPhone,
-      phoneHref: tatendaPhone.replace(/[^\d+]/g, ""),
-      whatsapp: tatendaWa,
-      whatsappUrl: whatsappHrefFor(tatendaWa, greeting(tatendaName)),
-      linkedin: safeHttpUrl(f.tatenda_linkedin),
-      facebook: safeHttpUrl(f.tatenda_facebook),
-      tiktok: safeHttpUrl(f.tatenda_tiktok),
-    },
+    parseFounder("pardon", {
+      name: "Pardon Shumba",
+      role: "Co-Founder — Social Work & Development",
+      email: String(b.public_email || "pardonshumba2021@gmail.com").trim(),
+      phone: String(b.phone || "+263 787 700 388").trim(),
+      whatsapp: String(b.whatsapp || "263787700388").replace(/\D/g, ""),
+    }),
+    parseFounder("tatenda", {
+      name: "Tatenda Makuvaza",
+      role: "Co-Founder — Forensic Accounting & Data Analysis",
+      email: "tatendamakuvaza3@gmail.com",
+      phone: "+263 782 514 255",
+      whatsapp: "263782514255",
+    }),
   ];
+}
+
+export function founderSocialEntries(f: FounderContact) {
+  return [
+    { id: "linkedin", label: "LinkedIn", url: f.linkedin },
+    { id: "facebook", label: "Facebook", url: f.facebook },
+    { id: "instagram", label: "Instagram", url: f.instagram },
+    { id: "x", label: "X / Twitter", url: f.x },
+    { id: "tiktok", label: "TikTok", url: f.tiktok },
+    { id: "youtube", label: "YouTube", url: f.youtube },
+    { id: "github", label: "GitHub", url: f.github },
+    { id: "website", label: "Website / Portfolio", url: f.website },
+  ].filter((x) => Boolean(x.url));
 }
 
 export function uniqueEmails(contacts: FounderContact[], fallbackEmail?: string): string[] {
