@@ -37,7 +37,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <body>
-        <PublicChrome socialLinks={socialLinks} business={configuration.business}>
+        <PublicChrome
+          socialLinks={socialLinks}
+          business={configuration.business}
+          founders={configuration.founders}
+        >
           {children}
         </PublicChrome>
       </body>

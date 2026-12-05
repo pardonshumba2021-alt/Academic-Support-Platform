@@ -12,7 +12,11 @@ import {
   Mail,
   ArrowRight,
 } from "lucide-react";
-import type { DocumentBrand } from "@/lib/documents/brand";
+import {
+  uniqueEmails,
+  whatsappHrefFor,
+  type DocumentBrand,
+} from "@/lib/documents/brand";
 
 export default function PaymentMethodsSection({
   brand,
@@ -22,13 +26,18 @@ export default function PaymentMethodsSection({
   compact?: boolean;
 }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const waHref = brand.whatsapp
-    ? `https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(
-        `Hello ${brand.name}, I would like to confirm payment details / share proof of payment for my invoice.`,
-      )}`
-    : null;
-  const mailHref = brand.email
-    ? `mailto:${encodeURIComponent(brand.email)}?subject=${encodeURIComponent(
+  const proofMsg = `Hello ${brand.name}, I would like to confirm payment details / share proof of payment for my invoice.`;
+  const founderWaLinks = (brand.contacts || [])
+    .filter((c) => c.whatsapp)
+    .map((c) => ({
+      key: c.key,
+      label: `WhatsApp ${c.shortName}`,
+      href: whatsappHrefFor(c.whatsapp, proofMsg),
+    }));
+  const fallbackWaHref = brand.whatsapp ? whatsappHrefFor(brand.whatsapp, proofMsg) : null;
+  const allEmails = uniqueEmails(brand.contacts || [], brand.email);
+  const mailHref = allEmails.length
+    ? `mailto:${allEmails.map((e) => encodeURIComponent(e)).join(",")}?subject=${encodeURIComponent(
         `Payment details / Proof of payment — ${brand.name}`,
       )}`
     : null;
@@ -146,16 +155,12 @@ export default function PaymentMethodsSection({
                       <span className="text-xs font-medium text-slate-700">
                         Confirmed on your written invoice
                       </span>
-                      {waHref && (
-                        <a
-                          href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-semibold text-teal hover:underline shrink-0"
-                        >
-                          Request →
-                        </a>
-                      )}
+                      <Link
+                        href="/contact"
+                        className="text-xs font-semibold text-teal hover:underline shrink-0"
+                      >
+                        Request →
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -198,16 +203,31 @@ export default function PaymentMethodsSection({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {waHref && (
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 bg-[#25D366] text-white text-xs font-bold px-3.5 py-2 rounded-full hover:opacity-95"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                Send proof via WhatsApp
-              </a>
+            {founderWaLinks.length > 0 ? (
+              founderWaLinks.map((w) => (
+                <a
+                  key={w.key}
+                  href={w.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-[#25D366] text-white text-xs font-bold px-3.5 py-2 rounded-full hover:opacity-95"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Proof via {w.label}
+                </a>
+              ))
+            ) : (
+              fallbackWaHref && (
+                <a
+                  href={fallbackWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-[#25D366] text-white text-xs font-bold px-3.5 py-2 rounded-full hover:opacity-95"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Send proof via WhatsApp
+                </a>
+              )
             )}
             {mailHref && (
               <a
@@ -215,7 +235,7 @@ export default function PaymentMethodsSection({
                 className="inline-flex items-center gap-1.5 bg-navy text-white text-xs font-bold px-3.5 py-2 rounded-full hover:opacity-95"
               >
                 <Mail className="w-3.5 h-3.5" />
-                Email proof of payment
+                Email proof {allEmails.length > 1 ? "(both founders)" : ""}
               </a>
             )}
           </div>

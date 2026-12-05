@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { AlertTriangle, BookOpen } from "lucide-react";
-import { WHATSAPP_LINK } from "@/lib/constants";
-import { publicConfig, whatsappLink } from "@/lib/management/public-config";
+import { publicConfig } from "@/lib/management/public-config";
+import { buildFounderContacts } from "@/lib/documents/brand";
 
 export const metadata = { title: "Plagiarism / Similarity Checker — Disabled" };
 
 export default async function PlagiarismPage() {
   const c = await publicConfig();
-  const wa = whatsappLink(c.business) || WHATSAPP_LINK;
+  const waContacts = buildFounderContacts(c.founders, c.business).filter((f) => f.whatsappUrl);
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl font-bold text-navy">Plagiarism / Similarity Checker</h1>
@@ -58,14 +58,17 @@ export default async function PlagiarismPage() {
         >
           Citation Guidance Service →
         </Link>
-        <a
-          href={wa}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-[#25D366] text-white px-5 py-2.5 rounded font-bold text-sm"
-        >
-          Ask on WhatsApp
-        </a>
+        {waContacts.map((f) => (
+          <a
+            key={f.key}
+            href={f.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-[#25D366] text-white px-5 py-2.5 rounded font-bold text-sm"
+          >
+            WhatsApp {f.shortName}
+          </a>
+        ))}
       </div>
     </div>
   );

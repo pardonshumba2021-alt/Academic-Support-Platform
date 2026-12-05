@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, Mail, Phone, MessageCircle } from "lucide-react";
 import { publicRates, rateLabel } from "@/lib/management/pricing";
-import { publicConfig, whatsappLink } from "@/lib/management/public-config";
+import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { createClient } from "@/lib/supabase/server";
 import ServiceCard from "@/components/ServiceCard";
@@ -21,8 +21,8 @@ export default async function Home() {
     .eq("is_active", true)
     .order("sort_order")
     .limit(6);
-  const wa = whatsappLink(b);
   const brand = documentBrandFromConfig(c);
+  const contacts = brand.contacts;
   const legalHeading =
     String(b.legal_name || "").trim().toLowerCase() === "the partnership"
       ? b.name || "Academic Support Platform"
@@ -62,16 +62,20 @@ export default async function Home() {
             <a href="#payment-methods" className="border border-white/40 px-5 py-3 rounded-full">
               Payment methods
             </a>
-            {wa && (
-              <a
-                href={wa}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="border border-white/40 px-5 py-3 rounded-full"
-              >
-                WhatsApp
-              </a>
-            )}
+            {contacts
+              .filter((f) => f.whatsappUrl)
+              .map((f) => (
+                <a
+                  key={f.key}
+                  href={f.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border border-[#25D366]/80 bg-[#25D366]/15 px-4 py-3 rounded-full inline-flex items-center gap-1.5 text-sm font-semibold hover:bg-[#25D366]/30"
+                >
+                  <MessageCircle size={15} />
+                  WhatsApp {f.shortName}
+                </a>
+              ))}
           </div>
           <p className="text-sm text-white/70 max-w-3xl mt-8 public-copy">{h.pricing_note}</p>
         </div>
@@ -120,19 +124,58 @@ export default async function Home() {
       <PaymentMethodsSection brand={brand} compact />
 
       <section className="mx-auto max-w-7xl px-4 py-14">
-        <h2 className="text-2xl font-bold text-navy">Founded by</h2>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-navy">Founded by — Talk to Us Directly</h2>
+            <p className="text-sm text-slate-600 mt-1">
+              Both co-founders are available to answer enquiries and support students.
+            </p>
+          </div>
+          <Link href="/contact" className="text-teal font-semibold text-sm hover:underline">
+            All contact details →
+          </Link>
+        </div>
         <div className="grid md:grid-cols-2 gap-6 mt-6">
-          {["pardon", "tatenda"].map((k) => {
-            const bio = String(c.founders[`${k}_bio`] || "").trim();
-            return (
-              <article className="border rounded-xl p-6" key={k}>
-                <h3 className="font-bold text-lg text-navy">{c.founders[`${k}_name`]}</h3>
+          {contacts.map((f) => (
+            <article className="border border-slate-200 rounded-2xl p-6 bg-white flex flex-col justify-between gap-4" key={f.key}>
+              <div>
+                <h3 className="font-bold text-lg text-navy">{f.name}</h3>
+                {f.role && <p className="text-xs font-semibold text-teal mt-0.5">{f.role}</p>}
                 <p className="text-sm text-slate-600 mt-3 public-copy">
-                  {bio || "Co-Founder — biography pending owner update."}
+                  {f.bio || "Co-Founder — biography pending owner update."}
                 </p>
-              </article>
-            );
-          })}
+              </div>
+              <div className="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-700">
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {f.email && (
+                    <a href={`mailto:${f.email}`} className="inline-flex items-center gap-1.5 hover:text-teal break-all">
+                      <Mail className="w-3.5 h-3.5 text-teal shrink-0" />
+                      {f.email}
+                    </a>
+                  )}
+                  {f.phoneHref && (
+                    <a href={`tel:${f.phoneHref}`} className="inline-flex items-center gap-1.5 hover:text-teal">
+                      <Phone className="w-3.5 h-3.5 text-teal shrink-0" />
+                      {f.phone}
+                    </a>
+                  )}
+                </div>
+                {f.whatsappUrl && (
+                  <div>
+                    <a
+                      href={f.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 bg-[#25D366] text-white font-bold px-3.5 py-1.5 rounded-full hover:bg-[#1eb85a]"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      WhatsApp {f.shortName}
+                    </a>
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
         <div className="mt-12 border rounded-xl p-6">
           <h2 className="font-bold text-navy">{legalHeading}</h2>

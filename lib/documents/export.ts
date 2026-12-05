@@ -1,6 +1,11 @@
 "use client";
 
-import { defaultDocumentBrand, type DocumentBrand } from "./brand";
+import {
+  defaultDocumentBrand,
+  uniqueEmails,
+  uniquePhones,
+  type DocumentBrand,
+} from "./brand";
 
 export type PrintableTable = {
   caption?: string;
@@ -194,7 +199,7 @@ export function downloadExcel(
         <Cell ss:MergeAcross="${mergeAcross}" ss:StyleID="Brand"><Data ss:Type="String">${escapeHtml(brand.name)} — ${escapeHtml(title)}</Data></Cell>
       </Row>
       <Row ss:Height="20">
-        <Cell ss:MergeAcross="${mergeAcross}" ss:StyleID="Sub"><Data ss:Type="String">${escapeHtml(subtitle || brand.tagline)} | Generated: ${escapeHtml(generated)}${brand.email ? ` | ${escapeHtml(brand.email)}` : ""}${brand.phone ? ` | ${escapeHtml(brand.phone)}` : ""}</Data></Cell>
+        <Cell ss:MergeAcross="${mergeAcross}" ss:StyleID="Sub"><Data ss:Type="String">${escapeHtml(subtitle || brand.tagline)} | Generated: ${escapeHtml(generated)}${uniqueEmails(brand.contacts || [], brand.email).length ? ` | ${escapeHtml(uniqueEmails(brand.contacts || [], brand.email).join(" / "))}` : ""}${uniquePhones(brand.contacts || [], brand.phone).length ? ` | ${escapeHtml(uniquePhones(brand.contacts || [], brand.phone).join(" / "))}` : ""}</Data></Cell>
       </Row>
       <Row ss:Height="8"/>
       <Row ss:Height="24">
@@ -239,7 +244,13 @@ export function buildPrintableHtml(doc: PrintableDocument): string {
       minute: "2-digit",
     });
 
-  const contactBits = [brand.email, brand.phone, brand.canonicalUrl].filter(Boolean);
+  const allEmails = uniqueEmails(brand.contacts || [], brand.email);
+  const allPhones = uniquePhones(brand.contacts || [], brand.phone);
+  const contactBits = [
+    allEmails.join(" / "),
+    allPhones.join(" / "),
+    brand.canonicalUrl,
+  ].filter(Boolean);
 
   const metaHtml =
     doc.meta && doc.meta.length > 0
@@ -323,7 +334,7 @@ export function buildPrintableHtml(doc: PrintableDocument): string {
             )
             .join("")}
         </div>
-        <p class="pay-note">${escapeHtml(brand.accountHolderNote)} Use <strong>${escapeHtml(doc.documentNo || "your invoice number")}</strong> as your payment reference and send proof of payment via WhatsApp${brand.phone ? ` (${escapeHtml(brand.phone)})` : ""} or email${brand.email ? ` (${escapeHtml(brand.email)})` : ""}. <strong>Never share PINs, passwords, OTPs, or full card numbers.</strong></p>
+        <p class="pay-note">${escapeHtml(brand.accountHolderNote)} Use <strong>${escapeHtml(doc.documentNo || "your invoice number")}</strong> as your payment reference and send proof of payment via WhatsApp${allPhones.length ? ` (${escapeHtml(allPhones.join(" or "))})` : ""} or email${allEmails.length ? ` (${escapeHtml(allEmails.join(" / "))})` : ""}. <strong>Never share PINs, passwords, OTPs, or full card numbers.</strong></p>
       </section>`
     : "";
 
@@ -714,8 +725,12 @@ export function buildShareText(opts: {
     .filter(([, v]) => v && v !== "—")
     .map(([k, v]) => `${k}: ${v}`);
   const contacts = [
-    brand.email ? `Email: ${brand.email}` : "",
-    brand.phone ? `Phone: ${brand.phone}` : "",
+    uniqueEmails(brand.contacts || [], brand.email).length
+      ? `Email: ${uniqueEmails(brand.contacts || [], brand.email).join(" / ")}`
+      : "",
+    uniquePhones(brand.contacts || [], brand.phone).length
+      ? `Phone / WhatsApp: ${uniquePhones(brand.contacts || [], brand.phone).join(" / ")}`
+      : "",
     brand.canonicalUrl ? `Web: ${brand.canonicalUrl}` : "",
   ].filter(Boolean);
   return [

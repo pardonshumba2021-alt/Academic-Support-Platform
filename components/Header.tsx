@@ -3,9 +3,20 @@ import Link from "next/link";
 import { useState } from "react";
 import { Menu, X, MessageCircle } from "lucide-react";
 import { WHATSAPP_LINK } from "@/lib/constants";
+import { buildFounderContacts } from "@/lib/documents/brand";
 import SocialLinksRow, { validSocialEntries } from "./SocialLinks";
 
-export default function Header({ socialLinks, business }: { socialLinks?: any; business?: any }) {
+export default function Header({
+  socialLinks,
+  business,
+  founders,
+}: {
+  socialLinks?: any;
+  business?: any;
+  founders?: any;
+}) {
+  const contacts = buildFounderContacts(founders, business);
+  const waContacts = contacts.filter((c) => c.whatsappUrl);
   const whatsappDigits = String(business?.whatsapp || "").replace(/\D/g, "");
   const whatsapp = whatsappDigits ? `https://wa.me/${whatsappDigits}` : WHATSAPP_LINK;
   const displayName =
@@ -31,19 +42,35 @@ export default function Header({ socialLinks, business }: { socialLinks?: any; b
       <div className="bg-navy-dark text-xs">
         <div className="mx-auto max-w-7xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <p className="text-white/70">{business?.target_markets || "Learning support worldwide"}</p>
-          <div className="flex items-center gap-3">
-            <span className="text-white/80">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="hidden md:inline text-white/80">
               Service languages: {business?.languages || "English"}
             </span>
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-[#25D366] text-white px-3 py-1 rounded-full font-bold flex items-center gap-1"
-            >
-              <MessageCircle className="w-3 h-3" />
-              WhatsApp
-            </a>
+            {waContacts.length > 0 ? (
+              waContacts.map((c) => (
+                <a
+                  key={c.key}
+                  href={c.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Chat with ${c.name} on WhatsApp`}
+                  className="bg-[#25D366] text-white px-2.5 py-1 rounded-full font-bold flex items-center gap-1 hover:bg-[#1eb85a]"
+                >
+                  <MessageCircle className="w-3 h-3" />
+                  WhatsApp {c.shortName}
+                </a>
+              ))
+            ) : (
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-[#25D366] text-white px-3 py-1 rounded-full font-bold flex items-center gap-1"
+              >
+                <MessageCircle className="w-3 h-3" />
+                WhatsApp
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -166,14 +193,30 @@ export default function Header({ socialLinks, business }: { socialLinks?: any; b
           >
             Get Started
           </Link>
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-[#25D366] text-white px-4 py-2 rounded text-center font-bold"
-          >
-            WhatsApp Us
-          </a>
+          {waContacts.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2">
+              {waContacts.map((c) => (
+                <a
+                  key={c.key}
+                  href={c.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#25D366] text-white px-4 py-2 rounded text-center font-bold text-sm"
+                >
+                  WhatsApp {c.name} ({c.phone})
+                </a>
+              ))}
+            </div>
+          ) : (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-[#25D366] text-white px-4 py-2 rounded text-center font-bold"
+            >
+              WhatsApp Us
+            </a>
+          )}
           {hasSocial && (
             <div className="pt-2 border-t border-white/10">
               <SocialLinksRow links={socialLinks} />
