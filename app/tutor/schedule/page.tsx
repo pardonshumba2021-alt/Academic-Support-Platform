@@ -1,2 +1,16 @@
-import DashboardLayout from "@/components/DashboardLayout";
-export default function Page() { return <DashboardLayout title="Tutor / Analyst"><h1 className="text-2xl font-bold text-navy">Schedule</h1><p className="mt-3 text-slate-600">Connected to Supabase. See schema for appointments / time_logs / escalations.</p></DashboardLayout>; }
+import PlannedModule from "@/components/workspace/PlannedModule";
+
+export default function Page() {
+  return (
+    <PlannedModule
+      section="TUTOR / SCHEDULE"
+      title="Session scheduling, governed cleanly."
+      purpose="Confirmed coaching sessions linked to assigned cases will appear here once appointment workflows and time-zone rules are enabled."
+      requirements={[
+        "Limit visibility to assigned tutor and enrolled student participants.",
+        "Confirm session time zone, duration, and rescheduling rules before notifying learners.",
+        "Connect external calendars or meeting providers only after owner approval.",
+      ]}
+    />
+  );
+}

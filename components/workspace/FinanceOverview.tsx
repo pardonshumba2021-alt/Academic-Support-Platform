@@ -1,8 +1,5 @@
 import Link from "next/link";
 import { ArrowUpRight, Receipt, Wallet, Landmark, BookOpenCheck, LockKeyhole, ShieldCheck, ArrowRight, FileText, ArrowLeftRight, ChartNoAxesCombined } from "lucide-react";
-import ModuleHeading from "./ModuleHeading";
-import DataRegister from "./DataRegister";
-import {dateLabel,statusLabel} from "@/lib/workspace/model";
 export type InvoiceRecord={id:string;invoice_no:string;amount:number|string|null;currency:string|null;status:string;due_date:string|null;created_at:string};
 export default function FinanceOverview({invoices,error,preview=false}:{invoices:InvoiceRecord[];error?:string;preview?:boolean}){
  const url=(p:string)=>preview?`/design-preview?view=${p}`:p;

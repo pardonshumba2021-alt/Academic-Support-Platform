@@ -1,7 +1,6 @@
 "use client";
 import {useState} from "react";
-import {ShieldCheck,FileCheck2,Landmark,LockKeyhole,ArrowUpRight} from "lucide-react";
-import Link from "next/link";
+import {ShieldCheck,FileCheck2,Landmark,LockKeyhole} from "lucide-react";
 import ModuleHeading from "./ModuleHeading";
 export default function Governance(){
  const [tab,setTab]=useState("decisions");

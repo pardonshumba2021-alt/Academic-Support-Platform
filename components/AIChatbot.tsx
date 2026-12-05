@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Bot, Phone } from "lucide-react";
-import { WHATSAPP_LINK, PAYMENT_METHODS } from "@/lib/constants";
+import { X, Send, Bot, Phone } from "lucide-react";
+import { WHATSAPP_LINK } from "@/lib/constants";
 
 type Msg = { from: "bot" | "user"; text: string };
 

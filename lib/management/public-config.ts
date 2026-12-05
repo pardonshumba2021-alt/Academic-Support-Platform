@@ -1,0 +1,105 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+
+export type PublicConfig = {
+  [key: string]: any;
+  business: Record<string, any>;
+  homepage: Record<string, any>;
+  service_page: Record<string, any>;
+  founders: Record<string, any>;
+  commercial: Record<string, any>;
+  social: Record<string, string>;
+};
+
+const defaults: PublicConfig = {
+  social: {},
+  business: {
+    name: "Academic Support Platform",
+    legal_name: "Academic Support Platform",
+    structure: "Partnership details pending owner confirmation",
+    target_markets: "Contact the partnership for current availability.",
+    public_email: "",
+    phone: "",
+    whatsapp: "",
+    canonical_url: "",
+  },
+  homepage: {
+    eyebrow: "Academic support",
+    headline: "Learning support, built around your goals.",
+    description: "Contact us to discuss the learning support currently available.",
+    pricing_note: "A written quote is required before any engagement or payment.",
+    how_title: "How it works",
+    step1_title: "Discuss",
+    step1_body: "Tell us about your learning goals.",
+    step2_title: "Agree scope",
+    step2_body: "Confirm the scope and terms in writing.",
+    step3_title: "Learn",
+    step3_body: "Receive support while remaining the author of your work.",
+  },
+  service_page: {
+    title: "Learning support services",
+    description: "Contact us to discuss availability and scope.",
+  },
+  founders: {
+    pardon_name: "Pardon Shumba",
+    pardon_bio: "",
+    tatenda_name: "Tatenda Makuvaza",
+    tatenda_bio: "",
+  },
+  commercial: {
+    quote_validity_days: 14,
+    deposit_mode: "No standard deposit rule has been approved.",
+    turnaround_rule: "Agree timing in the written quote.",
+    refund_rule: "Refund terms must be confirmed in the written agreement.",
+    revision_rule: "Agree any revision scope in the written quote.",
+  },
+};
+
+export async function publicConfig(): Promise<PublicConfig> {
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("workspace_settings")
+      .select("key,value")
+      .in("key", Object.keys(defaults));
+    const result: PublicConfig = {
+      ...defaults,
+      business: { ...defaults.business },
+      homepage: { ...defaults.homepage },
+      service_page: { ...defaults.service_page },
+      founders: { ...defaults.founders },
+      commercial: { ...defaults.commercial },
+      social: { ...defaults.social },
+    };
+    for (const row of data || []) {
+      if (row?.key in result && row.value && typeof row.value === "object") {
+        result[row.key] = { ...result[row.key], ...row.value };
+      }
+    }
+    return result;
+  } catch {
+    return defaults;
+  }
+}
+
+export function whatsappLink(b: PublicConfig["business"]) {
+  const n = String(b.whatsapp || "").replace(/\D/g, "");
+  return n ? `https://wa.me/${n}` : null;
+}
+
+export async function publishedPolicy(type: string) {
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("policies")
+      .select("id,type,version,title,content,effective_date")
+      .eq("type", type)
+      .eq("is_active", true)
+      .order("effective_date", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return data || null;
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,302 @@
+export type Field = {
+  key: string;
+  label: string;
+  type?: "text" | "email" | "url" | "number" | "date" | "textarea" | "select" | "checkbox";
+  required?: boolean;
+  options?: string[];
+  min?: number;
+  max?: number;
+  help?: string;
+};
+
+export type ModuleDef = {
+  title: string;
+  description: string;
+  table: string;
+  permission: string;
+  fields: Field[];
+  columns: string[];
+  detailColumns?: string[];
+  create: boolean;
+  policy?: boolean;
+};
+
+const text = (key: string, label: string, required = false, help?: string): Field => ({
+  key,
+  label,
+  required,
+  ...(help ? { help } : {}),
+});
+const textarea = (key: string, label: string, required = false): Field => ({
+  key,
+  label,
+  type: "textarea",
+  required,
+});
+const checkbox = (key: string, label: string): Field => ({ key, label, type: "checkbox" });
+const selectField = (key: string, label: string, options: string[], required = true): Field => ({
+  key,
+  label,
+  type: "select",
+  required,
+  options,
+});
+const status = (options: string[]): Field => selectField("status", "Status", options, true);
+
+export const modules: Record<string, ModuleDef> = {
+  services: {
+    title: "Service catalogue",
+    description: "Edit service descriptions and public availability.",
+    table: "services",
+    permission: "services",
+    create: true,
+    fields: [
+      text("slug", "URL slug", true),
+      text("title", "Title", true),
+      text("category", "Category", true),
+      textarea("description", "Description"),
+      textarea("learning_purpose", "Learning purpose", true),
+      textarea("inclusions", "Inclusions", true),
+      textarea("exclusions", "Exclusions", true),
+      text("format", "Format"),
+      text("prerequisites", "Prerequisites"),
+      text("turnaround_placeholder", "Turnaround"),
+      text("price_placeholder", "Price"),
+      text("currency", "Currency"),
+      checkbox("is_active", "Published"),
+      { key: "sort_order", label: "Sort order", type: "number" },
+    ],
+    columns: ["title", "category", "is_active", "price_placeholder"],
+  },
+  policies: {
+    title: "Policies",
+    description: "Maintain dated policy documents; publish only reviewed text.",
+    table: "policies",
+    permission: "content",
+    create: true,
+    policy: true,
+    fields: [
+      text("type", "Policy type", true, "Use privacy, terms, or integrity for public legal pages."),
+      text("version", "Version", true),
+      text("title", "Title", true),
+      textarea("content", "Policy text", true),
+      { key: "effective_date", label: "Effective date", type: "date" },
+      checkbox("is_active", "Published"),
+    ],
+    columns: ["type", "version", "title", "is_active"],
+  },
+  content: {
+    title: "Public content",
+    description: "Edit publication records with an explicit status.",
+    table: "content_posts",
+    permission: "content",
+    create: true,
+    fields: [
+      text("slug", "URL slug", true),
+      text("title", "Title", true),
+      textarea("excerpt", "Summary"),
+      textarea("body", "Content", true),
+      status(["draft", "review", "approved", "published", "archived"]),
+    ],
+    columns: ["title", "slug", "status"],
+  },
+  faqs: {
+    title: "Frequently asked questions",
+    description: "Maintain answers shown to the public.",
+    table: "faqs",
+    permission: "content",
+    create: true,
+    fields: [
+      text("question", "Question", true),
+      textarea("answer", "Answer", true),
+      text("category", "Category"),
+      { key: "sort_order", label: "Sort order", type: "number" },
+      checkbox("is_active", "Published"),
+    ],
+    columns: ["question", "category", "is_active"],
+  },
+  testimonials: {
+    title: "Testimonials",
+    description: "Manage permissioned testimonials. Do not publish personal data without consent.",
+    table: "testimonials",
+    permission: "content",
+    create: true,
+    fields: [
+      text("name", "Display name", true),
+      text("role", "Role or context"),
+      textarea("quote", "Testimonial", true),
+      checkbox("is_active", "Published"),
+    ],
+    columns: ["name", "role", "is_active"],
+  },
+  decisions: {
+    title: "Governance decisions",
+    description: "Draft decisions and collect attributable approvals.",
+    table: "workspace_decisions",
+    permission: "governance",
+    create: true,
+    fields: [
+      text("title", "Decision", true),
+      textarea("description", "Context", true),
+      textarea("decision_text", "Decision text", true),
+      text("responsible_party", "Responsible party", true),
+      { key: "required_approvals", label: "Required owner approvals", type: "number", min: 1, max: 2 },
+      selectField("workflow_state", "Workflow state", ["pending", "in_review", "blocked"], true),
+    ],
+    columns: ["title", "workflow_state", "required_approvals", "decision_text"],
+    detailColumns: ["category", "review_id"],
+  },
+  enquiries: {
+    title: "Enquiries",
+    description: "Review inbound enquiries (read-only). Limit exposure of personal information.",
+    table: "enquiries",
+    permission: "operations",
+    create: false,
+    fields: [],
+    columns: ["name", "email", "subject", "status", "created_at"],
+    detailColumns: ["message"],
+  },
+  orders: {
+    title: "Orders",
+    description: "Review operational records (read-only); changes remain restricted by database policy.",
+    table: "orders",
+    permission: "operations",
+    create: false,
+    fields: [],
+    columns: ["id", "student_id", "subject", "status", "created_at"],
+    detailColumns: ["academic_level", "requested_support", "deadline", "referencing_style", "instructions", "integrity_flag"],
+  },
+  complaints: {
+    title: "Complaints",
+    description: "Track complaints and resolution records (read-only).",
+    table: "complaints",
+    permission: "operations",
+    create: false,
+    fields: [],
+    columns: ["id", "subject", "status", "created_at"],
+    detailColumns: ["user_id", "order_id", "description", "resolution"],
+  },
+  invoices: {
+    title: "Invoices",
+    description: "Maintain finance documents. Posted accounting journals use the separate accounting controls.",
+    table: "invoices",
+    permission: "finance",
+    create: true,
+    fields: [
+      text("invoice_no", "Invoice number", true),
+      text("student_id", "Customer profile ID"),
+      { key: "amount", label: "Amount", type: "number", min: 0 },
+      text("currency", "Currency", true),
+      { key: "due_date", label: "Due date", type: "date" },
+      status(["draft", "sent", "paid", "overdue", "cancelled"]),
+    ],
+    columns: ["invoice_no", "amount", "currency", "status"],
+  },
+  quotes: {
+    title: "Quotes",
+    description: "Maintain quote records; no payment or revenue recognition is implied.",
+    table: "quotes",
+    permission: "finance",
+    create: true,
+    fields: [
+      text("quote_no", "Quote number", true),
+      text("student_id", "Customer profile ID"),
+      { key: "amount", label: "Amount", type: "number", min: 0 },
+      text("currency", "Currency", true),
+      { key: "validity_until", label: "Valid until", type: "date" },
+      status(["draft", "sent", "cancelled"]),
+    ],
+    columns: ["quote_no", "amount", "currency", "status"],
+  },
+  expenses: {
+    title: "Expenses",
+    description: "Record expense evidence and review status.",
+    table: "expenses",
+    permission: "finance",
+    create: true,
+    fields: [
+      text("expense_no", "Expense number", true),
+      { key: "expense_date", label: "Expense date", type: "date" },
+      text("category", "Category", true),
+      textarea("description", "Description", true),
+      { key: "amount", label: "Amount", type: "number", min: 0 },
+      text("currency", "Currency", true),
+      text("paid_from", "Paid from"),
+      status(["pending", "approved", "paid", "rejected"]),
+    ],
+    columns: ["expense_no", "expense_date", "category", "amount", "currency", "status"],
+  },
+  receipts: {
+    title: "Receipts",
+    description: "Track incoming payment evidence (read-only). This does not activate checkout.",
+    table: "receipts",
+    permission: "finance",
+    create: false,
+    fields: [],
+    columns: ["receipt_no", "invoice_id", "amount", "currency", "method", "status"],
+    detailColumns: ["transaction_reference", "payment_date", "verified_at"],
+  },
+};
+
+export const settings: Record<string, { title: string; description: string; fields: Field[] }> = {
+  business: {
+    title: "Business details",
+    description: "Public identity and contact configuration.",
+    fields: [
+      text("name", "Display name", true),
+      text("legal_name", "Legal name", true),
+      text("structure", "Business structure"),
+      textarea("target_markets", "Markets and jurisdiction"),
+      { key: "public_email", label: "Public email", type: "email" },
+      text("phone", "Public phone"),
+      text("whatsapp", "WhatsApp number"),
+      { key: "canonical_url", label: "Canonical website URL", type: "url" },
+    ],
+  },
+  homepage: {
+    title: "Homepage copy",
+    description: "Edit public homepage text.",
+    fields: [
+      text("eyebrow", "Eyebrow"),
+      text("headline", "Headline", true),
+      textarea("description", "Description", true),
+      textarea("pricing_note", "Pricing note"),
+      text("how_title", "How it works title"),
+      text("step1_title", "Step 1 title"),
+      textarea("step1_body", "Step 1 text"),
+      text("step2_title", "Step 2 title"),
+      textarea("step2_body", "Step 2 text"),
+      text("step3_title", "Step 3 title"),
+      textarea("step3_body", "Step 3 text"),
+    ],
+  },
+  service_page: {
+    title: "Service-page copy",
+    description: "Edit catalogue introduction.",
+    fields: [
+      text("title", "Title", true),
+      textarea("description", "Description", true),
+    ],
+  },
+  founders: {
+    title: "Founder biographies",
+    description: "Edit founder display names and biographies.",
+    fields: [
+      text("pardon_name", "Founder 1 name"),
+      textarea("pardon_bio", "Founder 1 biography"),
+      text("tatenda_name", "Founder 2 name"),
+      textarea("tatenda_bio", "Founder 2 biography"),
+    ],
+  },
+  commercial: {
+    title: "Commercial terms",
+    description: "Unapproved policy text must remain clearly identified as a draft.",
+    fields: [
+      { key: "quote_validity_days", label: "Quote validity days", type: "number", min: 1, max: 365 },
+      text("deposit_mode", "Deposit policy"),
+      textarea("turnaround_rule", "Turnaround rule"),
+      textarea("refund_rule", "Refund rule"),
+      textarea("revision_rule", "Revision rule"),
+    ],
+  },
+};

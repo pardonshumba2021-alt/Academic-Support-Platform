@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Service } from "@/lib/types";
-import { PLACEHOLDER } from "@/lib/constants";
 export default function ServiceCard({ service }: { service: Service }) {
   return (
     <article className="border rounded-xl p-6 hover:shadow-lg transition bg-white">

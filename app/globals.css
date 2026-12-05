@@ -5,3 +5,4 @@ body { @apply bg-white text-slate-800 antialiased; }
 :focus-visible { outline: 3px solid #0E7C7B; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .skip-link { @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-navy focus:text-white focus:px-4 focus:py-2 focus:z-50; }
+.public-copy { white-space: pre-line; }

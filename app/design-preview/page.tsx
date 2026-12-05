@@ -11,9 +11,10 @@ import DataRegister from "@/components/workspace/DataRegister";
 import {previewData} from "@/lib/workspace/preview-data";
 export const dynamic="force-dynamic";
 export const metadata={title:"Founder workspace · design review",robots:{index:false,follow:false}};
-export default function Page({searchParams}:{searchParams:{view?:string}}){
+export default async function Page({searchParams}:{searchParams:Promise<{view?:string}>}){
  if(process.env.WORKSPACE_DESIGN_PREVIEW!=="true")notFound();
- const data=previewData();const view=searchParams.view||"/admin/founder";
+ const sp=await searchParams;
+ const data=previewData();const view=sp.view||"/admin/founder";
  let content:React.ReactNode;
  if(view==="/admin/governance")content=<Governance/>;
  else if(view==="/admin/integrations")content=<Integrations/>;

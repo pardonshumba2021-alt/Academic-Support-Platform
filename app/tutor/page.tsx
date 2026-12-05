@@ -1,11 +1,40 @@
-import DashboardLayout from "@/components/DashboardLayout";
-import { Calendar, Clock, AlertTriangle, FileText } from "lucide-react";
-const nav = [
-  { href: "/tutor", label: "My Cases", icon: FileText },
-  { href: "/tutor/schedule", label: "Schedule", icon: Calendar },
-  { href: "/tutor/time-log", label: "Time Log", icon: Clock },
-  { href: "/tutor/escalations", label: "Escalations", icon: AlertTriangle },
-];
-export default function TutorHome() {
-  return <DashboardLayout title="Tutor / Analyst" nav={nav}><h1 className="text-2xl font-bold text-navy">My Assigned Cases</h1><p className="text-slate-600 mt-2">You only see cases assigned to you. Review scope & integrity flags first. Never write assessed work for submission.</p><div className="border rounded-xl p-6 mt-6 text-sm">Cases will appear here from Supabase <code>orders</code> where <code>assigned_to = you</code>. Accept / Decline / Declare Conflict, schedule sessions, add progress notes, submit for review.</div></DashboardLayout>;
+import { workspaceAccess } from "@/lib/workspace/access";
+import ModuleHeading from "@/components/workspace/ModuleHeading";
+import RecordTable from "@/components/workspace/RecordTable";
+
+export const metadata = { title: "Tutor workspace" };
+
+export default async function TutorHome() {
+  const { supabase, user } = await workspaceAccess(["tutor", "owner", "admin"]);
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id,subject,academic_level,status,deadline,created_at,integrity_flag")
+    .eq("assigned_to", user.id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  const records = (data || []).map((o) => ({
+    id: o.id,
+    title: o.subject || "Assigned learning request",
+    subtitle: o.academic_level || "Level not specified",
+    status: o.status,
+    deadline: o.deadline,
+    created_at: o.created_at,
+    flagged: o.integrity_flag,
+  }));
+
+  return (
+    <>
+      <ModuleHeading
+        section="ASSIGNED WORK"
+        title="My assigned cases."
+        description="You only see cases assigned to your account. Review scope and integrity flags first. Support student authorship; never write assessed work for submission."
+      />
+      <RecordTable
+        records={records}
+        label="assigned cases"
+        error={error ? `Assigned cases could not be loaded (${error.code || "unavailable"}).` : undefined}
+      />
+    </>
+  );
 }

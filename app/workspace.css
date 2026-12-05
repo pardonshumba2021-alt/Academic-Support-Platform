@@ -24,3 +24,41 @@
 .table-overflow{position:relative}
 body:has(.executive-workspace){background:#0c1119}
 @media(max-width:760px){.exec-sidebar{visibility:hidden}.exec-sidebar.is-open{visibility:visible}}
+
+/* Governance & accounting workspace forms and notices */
+.governance-success{border:1px solid #688f7860;background:#6e987d14;padding:12px 15px;border-radius:7px;font-size:12px;color:#b9d9c9;margin:0 0 16px;line-height:1.65}
+.governance-gates{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}
+.governance-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.governance-field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;line-height:1.5;min-width:0}
+.governance-field-wide{grid-column:1/-1}
+.governance-field input,.governance-field textarea,.governance-field select{box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--stroke);border-radius:6px;background:#111a24;color:var(--ink);font:inherit;font-size:13px;line-height:1.6;padding:9px 11px;outline:none}
+.governance-field textarea{resize:vertical;min-height:76px}
+.governance-field input:focus,.governance-field textarea:focus,.governance-field select:focus{border-color:var(--mint);box-shadow:0 0 0 2px #8dd5c31f}
+.governance-save-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.governance-signoff{border:1px solid var(--stroke);background:#111a24;border-radius:6px;padding:12px 14px;margin-top:12px}
+
+/* Editable management control centre */
+.management-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.management-field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;line-height:1.5;min-width:0}
+.management-field.wide{grid-column:1/-1}
+.management-field small{color:var(--dim);font-size:11px;line-height:1.5}
+.management-field .workspace-input{width:100%;box-sizing:border-box}
+.management-check{display:inline-flex;align-items:center;gap:8px;min-height:38px;color:var(--ink);font-size:13px}
+.management-check input{accent-color:var(--mint);width:16px;height:16px}
+.management-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.management-dialog{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--stroke);border-radius:10px;padding:22px}
+.management-dialog::backdrop{background:rgba(7,11,17,.72);backdrop-filter:blur(2px)}
+.management-approval{margin-top:22px;padding-top:18px;border-top:1px solid var(--stroke);display:grid;gap:10px}
+.management-approval h3{font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.management-approval label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px}
+.management-feedback{margin-top:14px;padding:11px 14px;border-radius:7px;border:1px solid #688f7860;background:#6e987d14;color:#b9d9c9;font-size:12px;line-height:1.6}
+.management-feedback.is-error{border-color:#f1a6a666;background:#f1a6a614;color:var(--danger)}
+.management-person{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,.8fr) auto auto;align-items:end;gap:14px;padding:14px 0;border-bottom:1px solid var(--stroke)}
+.management-person:last-child{border-bottom:0}
+.management-person label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+.management-person label:has(input[type="checkbox"]){flex-direction:row;align-items:center;gap:8px;min-height:38px;color:var(--ink)}
+.management-readonly-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 4px}
+.management-readonly-grid>div{border:1px solid var(--stroke);background:#111a24;border-radius:6px;padding:10px 12px;min-width:0}
+.management-readonly-grid dt{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-bottom:4px}
+.management-readonly-grid dd{margin:0;font-size:13px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:760px){.governance-form-grid,.management-fields,.management-readonly-grid{grid-template-columns:1fr;gap:11px}.governance-field-wide,.management-field.wide{grid-column:1}.management-person{grid-template-columns:1fr;align-items:stretch}.management-dialog{padding:16px}}
