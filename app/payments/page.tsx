@@ -52,7 +52,8 @@ export default async function Page() {
       </div>
       <p className="text-sm text-slate-500 mt-7">
         Never share a PIN, password, OTP, or full card details with staff. Official printable
-        receipts with our platform logo are issued after manual payment verification.
+        receipts with our platform logo{brand.address ? ` and business address (${brand.address})` : ""} are
+        issued after manual payment verification.
       </p>
       <Link href="/contact" className="inline-block text-teal font-semibold mt-7 underline">
         Contact the partnership →

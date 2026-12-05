@@ -251,11 +251,12 @@ export const modules: Record<string, ModuleDef> = {
 export const settings: Record<string, { title: string; description: string; fields: Field[] }> = {
   business: {
     title: "Business details",
-    description: "Public identity and contact configuration.",
+    description: "Public identity, physical address, and contact configuration shown on the website and all generated receipts, quotes, invoices, and documents.",
     fields: [
       text("name", "Display name", true),
       text("legal_name", "Legal name", true),
       text("structure", "Business structure"),
+      textarea("address", "Physical / business address"),
       textarea("target_markets", "Markets and jurisdiction"),
       { key: "public_email", label: "Public email", type: "email" },
       text("phone", "Public phone"),

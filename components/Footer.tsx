@@ -11,6 +11,7 @@ import {
   Globe,
   Mail,
   Phone,
+  MapPin,
 } from "lucide-react";
 import { buildFounderContacts, founderSocialEntries } from "@/lib/documents/brand";
 import type { SocialLinks } from "@/lib/types";
@@ -41,6 +42,7 @@ export default function Footer({
   const contacts = buildFounderContacts(founders, business);
   const displayName =
     String(business?.name || "Academic Support Platform").trim() || "Academic Support Platform";
+  const address = String(business?.address || "").trim();
   const entries = Object.entries(links).filter(
     ([, v]) => v && (String(v).startsWith("http") || String(v).startsWith("mailto")),
   );
@@ -55,6 +57,12 @@ export default function Footer({
             <br />
             Founded by {contacts.map((c) => c.name).join(" & ")}.
           </p>
+          {address && (
+            <p className="inline-flex items-start gap-1.5 text-xs text-white/80 mt-2.5">
+              <MapPin className="w-3.5 h-3.5 text-amber shrink-0 mt-0.5" />
+              <span>{address}</span>
+            </p>
+          )}
           <div className="grid sm:grid-cols-2 gap-3 mt-5">
             {contacts.map((c) => (
               <div

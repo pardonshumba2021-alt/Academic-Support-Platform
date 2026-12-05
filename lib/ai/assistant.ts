@@ -294,12 +294,13 @@ export function generateAssistantReply(
     if (mailBoth) {
       actions.push({ label: "Email Both Founders", href: mailBoth, external: true, tone: "neutral" });
     }
-    return {
-      reply:
-        `You can interact directly with **either of our co-founders**:\n\n` +
-        `${founderBlocks.join("\n\n")}\n\n` +
-        `You can also tap the green **WhatsApp Us** button at the bottom-right corner on any page to pick ${pardon.shortName} or ${tatenda.shortName} instantly.`,
-      actions,
+      return {
+        reply:
+          `You can interact directly with **either of our co-founders**:\n\n` +
+          `${founderBlocks.join("\n\n")}\n\n` +
+          `${String(ctx.business?.address || "").trim() ? `**Business Address:** ${String(ctx.business.address).trim()}\n\n` : ""}` +
+          `You can also tap the green **WhatsApp Us** button at the bottom-right corner on any page to pick ${pardon.shortName} or ${tatenda.shortName} instantly.`,
+        actions,
       suggestions: [
         "Tell me about the founders",
         "How do I get a quote?",
@@ -584,12 +585,14 @@ export function generateAssistantReply(
     };
   }
 
-  // 13. Languages / location / international students / hours
-  if (hasAny(lower, ["zimbabwe", "harare", "country", "countries", "international", "global", "worldwide", "online", "remote", "location", "where are you", "language", "shona", "swahili", "kiswahili", "chinese", "english", "hours", "open", "time"])) {
+  // 13. Address / languages / location / international students / hours
+  if (hasAny(lower, ["address", "office", "physical", "visit", "beeston", "mandara", "zimbabwe", "harare", "country", "countries", "international", "global", "worldwide", "online", "remote", "location", "where are you", "language", "shona", "swahili", "kiswahili", "chinese", "english", "hours", "open", "time"])) {
     const markets = String(ctx.business?.target_markets || "Contact the partnership for current availability.");
+    const address = String(ctx.business?.address || "").trim();
     return {
       reply:
-        `**Availability, Location & Languages:**\n` +
+        `**Address, Location, Availability & Languages:**\n` +
+        `${address ? `• **Business address:** ${address}\n` : ""}` +
         `• **Availability:** ${markets}\n` +
         `• **Delivery:** Online learning support with flexible scheduling — let us know your time zone when requesting a quote.\n` +
         `• **Service language:** English (reach out to ask about additional language support).\n` +

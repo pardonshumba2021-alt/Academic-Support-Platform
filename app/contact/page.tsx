@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Phone, MessageCircle, Users, Sparkles } from "lucide-react";
+import { Mail, Phone, MessageCircle, Users, Sparkles, MapPin } from "lucide-react";
 import { publicConfig, publishedPolicy } from "@/lib/management/public-config";
 import { buildFounderContacts, uniqueEmails } from "@/lib/documents/brand";
 import {
@@ -39,6 +39,16 @@ export default async function Page() {
         enquiries, research guidance, written quotations, or payment confirmation.{" "}
         {b.target_markets}
       </p>
+
+      {String(b.address || "").trim() && (
+        <div className="mt-5 inline-flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-navy">
+          <MapPin className="w-4 h-4 text-teal shrink-0 mt-0.5" />
+          <div>
+            <span className="font-semibold">Business Address:</span>{" "}
+            <span className="text-slate-700">{String(b.address).trim()}</span>
+          </div>
+        </div>
+      )}
 
       <div className="grid md:grid-cols-2 gap-6 my-8">
         {contacts.map((f) => (

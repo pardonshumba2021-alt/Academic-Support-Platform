@@ -18,6 +18,7 @@ const defaults: PublicConfig = {
     name: "Academic Support Platform",
     legal_name: "Academic Support Platform",
     structure: "Partnership details pending owner confirmation",
+    address: "55 Beeston Avenue, Mandara Harare Zimbabwe",
     target_markets: "Contact the partnership for current availability.",
     public_email: "",
     phone: "",

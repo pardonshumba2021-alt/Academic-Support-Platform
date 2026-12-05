@@ -200,6 +200,11 @@ export default async function Home() {
           <p className="text-slate-600 mt-3">
             Business structure: {b.structure}. {b.target_markets}
           </p>
+          {brand.address && (
+            <p className="text-sm text-slate-700 mt-2">
+              <strong className="text-navy">Address:</strong> {brand.address}
+            </p>
+          )}
           <Link className="text-teal inline-block mt-4 underline" href="/contact">
             Contact the partnership →
           </Link>

@@ -199,7 +199,7 @@ export function downloadExcel(
         <Cell ss:MergeAcross="${mergeAcross}" ss:StyleID="Brand"><Data ss:Type="String">${escapeHtml(brand.name)} — ${escapeHtml(title)}</Data></Cell>
       </Row>
       <Row ss:Height="20">
-        <Cell ss:MergeAcross="${mergeAcross}" ss:StyleID="Sub"><Data ss:Type="String">${escapeHtml(subtitle || brand.tagline)} | Generated: ${escapeHtml(generated)}${uniqueEmails(brand.contacts || [], brand.email).length ? ` | ${escapeHtml(uniqueEmails(brand.contacts || [], brand.email).join(" / "))}` : ""}${uniquePhones(brand.contacts || [], brand.phone).length ? ` | ${escapeHtml(uniquePhones(brand.contacts || [], brand.phone).join(" / "))}` : ""}</Data></Cell>
+        <Cell ss:MergeAcross="${mergeAcross}" ss:StyleID="Sub"><Data ss:Type="String">${escapeHtml(subtitle || brand.tagline)} | Generated: ${escapeHtml(generated)}${brand.address ? ` | ${escapeHtml(brand.address)}` : ""}${uniqueEmails(brand.contacts || [], brand.email).length ? ` | ${escapeHtml(uniqueEmails(brand.contacts || [], brand.email).join(" / "))}` : ""}${uniquePhones(brand.contacts || [], brand.phone).length ? ` | ${escapeHtml(uniquePhones(brand.contacts || [], brand.phone).join(" / "))}` : ""}</Data></Cell>
       </Row>
       <Row ss:Height="8"/>
       <Row ss:Height="24">
@@ -639,6 +639,7 @@ export function buildPrintableHtml(doc: PrintableDocument): string {
           <p class="brand-tagline">${escapeHtml(brand.tagline)}</p>
           <p class="brand-contact">
             ${brand.legalName !== brand.name ? `${escapeHtml(brand.legalName)}<br/>` : ""}
+            ${brand.address ? `<strong>${escapeHtml(brand.address)}</strong><br/>` : ""}
             ${contactBits.map(escapeHtml).join(" · ")}
           </p>
         </div>
@@ -675,8 +676,9 @@ export function buildPrintableHtml(doc: PrintableDocument): string {
 
     <footer class="footer">
       <span>${escapeHtml(
-        doc.disclaimer ||
-          "Issued by Academic Support Platform. Verify authenticity directly using published official contact details. Unposted draft entries are not final ledger postings.",
+        doc.disclaimer
+          ? `${doc.disclaimer}${brand.address && !doc.disclaimer.includes(brand.address) ? ` · ${brand.address}` : ""}`
+          : `Issued by ${brand.name}${brand.address ? ` · ${brand.address}` : ""}. Verify authenticity directly using published official contact details. Unposted draft entries are not final ledger postings.`,
       )}</span>
       <span style="white-space:nowrap;">${escapeHtml(doc.documentNo || doc.badge)}</span>
     </footer>
@@ -725,6 +727,7 @@ export function buildShareText(opts: {
     .filter(([, v]) => v && v !== "—")
     .map(([k, v]) => `${k}: ${v}`);
   const contacts = [
+    brand.address ? `Address: ${brand.address}` : "",
     uniqueEmails(brand.contacts || [], brand.email).length
       ? `Email: ${uniqueEmails(brand.contacts || [], brand.email).join(" / ")}`
       : "",

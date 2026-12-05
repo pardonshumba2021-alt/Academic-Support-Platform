@@ -52,6 +52,7 @@ export type DocumentBrand = {
   name: string;
   legalName: string;
   tagline: string;
+  address: string;
   email: string;
   phone: string;
   whatsapp: string;
@@ -345,6 +346,7 @@ export const defaultDocumentBrand: DocumentBrand = {
   name: "ACADEMIC SUPPORT PLATFORM",
   legalName: "Academic Support Platform",
   tagline: "Learn with confidence. Study with integrity.",
+  address: "55 Beeston Avenue, Mandara Harare Zimbabwe",
   email: "",
   phone: "",
   whatsapp: "",
@@ -380,6 +382,7 @@ export function documentBrandFromConfig(c: {
     name: rawName,
     legalName,
     tagline: defaultDocumentBrand.tagline,
+    address: String(b.address ?? defaultDocumentBrand.address).trim(),
     email: String(b.public_email || "").trim(),
     phone: String(b.phone || "").trim(),
     whatsapp: String(b.whatsapp || "").replace(/\D/g, ""),
