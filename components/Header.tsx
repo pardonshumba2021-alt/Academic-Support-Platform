@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X, GraduationCap, MessageCircle } from "lucide-react";
+import { Menu, X, MessageCircle } from "lucide-react";
 import { WHATSAPP_LINK } from "@/lib/constants";
 import SocialLinksRow, { validSocialEntries } from "./SocialLinks";
 
@@ -48,8 +48,53 @@ export default function Header({ socialLinks, business }: { socialLinks?: any; b
         </div>
       </div>
       <div className="mx-auto max-w-7xl px-4 flex items-center justify-between h-16">
-        <Link href="/" className="flex items-center gap-2 font-bold tracking-tight">
-          <GraduationCap className="w-7 h-7 text-amber" aria-hidden />
+        <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 120 120"
+            className="w-8 h-8 shrink-0"
+            aria-hidden="true"
+          >
+            <rect width="120" height="120" rx="24" fill="#0A1E31" />
+            <rect
+              x="6"
+              y="6"
+              width="108"
+              height="108"
+              rx="19"
+              fill="none"
+              stroke="#F2A900"
+              strokeWidth="3"
+              strokeOpacity="0.75"
+            />
+            <polygon points="60,23 96,39 60,55 24,39" fill="#F2A900" />
+            <path
+              d="M38 47v12c0 6 10 11 22 11s22-5 22-11V47l-22 10-22-10z"
+              fill="#1E7F7D"
+            />
+            <line
+              x1="92"
+              y1="41"
+              x2="92"
+              y2="62"
+              stroke="#F2A900"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <circle cx="92" cy="64" r="3.6" fill="#F2A900" />
+            <text
+              x="60"
+              y="96"
+              fontSize="24"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontFamily="Georgia, serif"
+              fontWeight="700"
+              letterSpacing="3"
+            >
+              ASP
+            </text>
+          </svg>
           <span className="hidden sm:inline uppercase">{displayName}</span>
           <span className="sm:hidden">ASP</span>
         </Link>

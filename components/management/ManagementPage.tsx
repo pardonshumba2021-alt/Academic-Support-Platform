@@ -2,10 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { workspaceAccess } from "@/lib/workspace/access";
 import { modules, settings } from "@/lib/management/registry";
+import { publicConfig } from "@/lib/management/public-config";
+import { documentBrandFromConfig } from "@/lib/documents/brand";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import SettingEditor from "./SettingEditor";
 import EntityManager from "./EntityManager";
 import AccessEditor from "./AccessEditor";
+import HistoryExportBar from "./HistoryExportBar";
 
 function Setup({ error }: { error: any }) {
   return (
@@ -52,12 +55,16 @@ export default async function ManagementPage({
     if (!caps?.governance) {
       return <div className="error-note">Governance permission is required.</div>;
     }
-    const { data, error } = await supabase
-      .from("workspace_history")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .range((page - 1) * 50, page * 50 - 1);
+    const [{ data, error }, cfg] = await Promise.all([
+      supabase
+        .from("workspace_history")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range((page - 1) * 50, page * 50 - 1),
+      publicConfig(),
+    ]);
     if (error) return <Setup error={error} />;
+    const brand = documentBrandFromConfig(cfg);
     return (
       <>
         <ModuleHeading
@@ -65,6 +72,7 @@ export default async function ManagementPage({
           title="Changes with an accountable actor."
           description="Append-only evidence is intentionally protected from editing. Correct a business record through its editor; the correction creates a new history entry."
         />
+        <HistoryExportBar rows={data || []} page={page} brand={brand} />
         <div className="panel panel-body">
           {(data || []).map((r: any) => (
             <details
@@ -180,12 +188,16 @@ export default async function ManagementPage({
     ]),
   );
 
-  const { data, error } = await supabase
-    .from(def.table)
-    .select(keys.join(","))
-    .order("id", { ascending: false })
-    .range((page - 1) * 100, page * 100 - 1);
+  const [{ data, error }, cfg] = await Promise.all([
+    supabase
+      .from(def.table)
+      .select(keys.join(","))
+      .order("id", { ascending: false })
+      .range((page - 1) * 100, page * 100 - 1),
+    publicConfig(),
+  ]);
   if (error) return <Setup error={error} />;
+  const brand = documentBrandFromConfig(cfg);
 
   let approvals: any[] = [];
   let reviews: any[] = [];
@@ -208,6 +220,7 @@ export default async function ManagementPage({
         rows={data || []}
         approvals={approvals}
         reviews={reviews}
+        brand={brand}
       />
       <nav aria-label="Record pages" className="management-actions">
         {page > 1 && (

@@ -227,14 +227,24 @@ export const modules: Record<string, ModuleDef> = {
     columns: ["expense_no", "expense_date", "category", "amount", "currency", "status"],
   },
   receipts: {
-    title: "Receipts",
-    description: "Track incoming payment evidence (read-only). This does not activate checkout.",
+    title: "Receipts & manual verification",
+    description:
+      "Record incoming manual payment references (EcoCash, InnBucks, OneMoney, bank transfer). Never store PINs, OTPs, passwords, or full card numbers. Marking Verified stamps your authenticated account.",
     table: "receipts",
     permission: "finance",
-    create: false,
-    fields: [],
-    columns: ["receipt_no", "invoice_id", "amount", "currency", "method", "status"],
-    detailColumns: ["transaction_reference", "payment_date", "verified_at"],
+    create: true,
+    fields: [
+      text("receipt_no", "Receipt number", true),
+      text("invoice_id", "Invoice ID (optional UUID)"),
+      { key: "amount", label: "Amount", type: "number", min: 0 },
+      text("currency", "Currency", true),
+      text("method", "Payment method (e.g. EcoCash, POSB, InnBucks)"),
+      text("transaction_reference", "Transaction reference"),
+      { key: "payment_date", label: "Payment date", type: "date" },
+      status(["pending", "verified", "rejected", "cancelled"]),
+    ],
+    columns: ["receipt_no", "amount", "currency", "method", "status"],
+    detailColumns: ["invoice_id", "transaction_reference", "payment_date", "verified_by", "verified_at"],
   },
 };
 
@@ -297,6 +307,24 @@ export const settings: Record<string, { title: string; description: string; fiel
       textarea("turnaround_rule", "Turnaround rule"),
       textarea("refund_rule", "Refund rule"),
       textarea("revision_rule", "Revision rule"),
+    ],
+  },
+  payments: {
+    title: "Public payment methods",
+    description:
+      "Controls the payment method cards displayed on the home page, /payments, and printed invoices/quotes. Leave an account number blank to show 'Confirmed on your written invoice'.",
+    fields: [
+      text("headline", "Section headline", true),
+      textarea("intro", "Introduction text"),
+      text("currencies", "Accepted currencies (comma-separated)"),
+      text("posb_usd_account", "POSB USD bank account number (optional public display)"),
+      text("posb_zwg_account", "POSB ZWG / ZiG bank account number (optional public display)"),
+      text("ecocash_account", "EcoCash number (optional public display)"),
+      text("innbucks_account", "InnBucks number (optional public display)"),
+      text("onemoney_account", "OneMoney number (optional public display)"),
+      text("account_holder_note", "Verification note"),
+      textarea("instructions", "Security & quote instructions"),
+      textarea("other_methods", "Other / international payment note"),
     ],
   },
 };

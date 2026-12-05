@@ -41,6 +41,7 @@ export const founderNav = [
     items: [
       { href: "/admin/manage", label: "Control centre", icon: SlidersHorizontal },
       { href: "/finance", label: "Finance centre", icon: Wallet },
+      { href: "/finance/reports", label: "Reports & exports", icon: ChartNoAxesCombined },
       { href: "/admin/accounting", label: "Accounting & approvals", icon: Landmark },
       { href: "/admin/services", label: "Service catalogue", icon: BookOpen },
       { href: "/admin/content", label: "Content & resources", icon: FileText },
@@ -77,6 +78,7 @@ export const financeNav = [
       { href: "/finance/balance-sheet", label: "Balance sheet", icon: Landmark },
       { href: "/finance/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
       { href: "/finance/reports", label: "Reports centre", icon: FileText },
+      { href: "/finance/settings", label: "Account settings", icon: SlidersHorizontal },
     ],
   },
 ];

@@ -1,10 +1,69 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Pencil, Eye, X, Save, Check, Copy } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Pencil,
+  Eye,
+  X,
+  Save,
+  Check,
+  Copy,
+  Printer,
+  Download,
+  FileSpreadsheet,
+  Mail,
+  MessageCircle,
+} from "lucide-react";
 import { modules, type Field } from "@/lib/management/registry";
 import { saveRecord, recordApproval } from "@/lib/management/actions";
+import type { DocumentBrand } from "@/lib/documents/brand";
+import {
+  buildShareText,
+  downloadCsv,
+  downloadExcel,
+  formatMoneyLabel,
+  openPrintableDocument,
+  shareViaEmail,
+  shareViaWhatsApp,
+  type PrintableDocument,
+} from "@/lib/documents/export";
 import Fields from "./Fields";
+
+const FINANCE_DOC_META: Record<
+  string,
+  { badge: string; title: string; numberKey: string; includePayments: boolean; amountLabel: string }
+> = {
+  invoices: {
+    badge: "OFFICIAL INVOICE",
+    title: "Client Invoice",
+    numberKey: "invoice_no",
+    includePayments: true,
+    amountLabel: "Invoice Total",
+  },
+  quotes: {
+    badge: "OFFICIAL QUOTATION",
+    title: "Service Quotation",
+    numberKey: "quote_no",
+    includePayments: true,
+    amountLabel: "Quoted Amount",
+  },
+  receipts: {
+    badge: "PAYMENT RECEIPT",
+    title: "Official Payment Receipt",
+    numberKey: "receipt_no",
+    includePayments: false,
+    amountLabel: "Amount Received",
+  },
+  expenses: {
+    badge: "EXPENSE VOUCHER",
+    title: "Expense & Payable Voucher",
+    numberKey: "expense_no",
+    includePayments: false,
+    amountLabel: "Expense Amount",
+  },
+};
 
 function projectFieldValues(fields: Field[], row: any): Record<string, unknown> {
   const v: Record<string, unknown> = {};
@@ -30,19 +89,29 @@ function formatCell(value: unknown): string {
   return String(value);
 }
 
+function humanLabel(key: string): string {
+  return key
+    .replace(/_placeholder/g, "")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export default function EntityManager({
   entity,
   rows,
   approvals = [],
   reviews = [],
+  brand,
 }: {
   entity: string;
   rows: any[];
   approvals?: any[];
   reviews?: any[];
+  brand?: DocumentBrand;
 }) {
   const def = modules[entity];
   const editable = def.fields.length > 0;
+  const docMeta = FINANCE_DOC_META[entity];
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<any>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -60,6 +129,279 @@ export default function EntityManager({
       .toLowerCase()
       .includes(q.toLowerCase()),
   );
+
+  const exportKeys = Array.from(
+    new Set([
+      ...def.columns,
+      ...def.fields.map((f) => f.key),
+      ...(def.detailColumns || []),
+      "workspace_revision",
+      "id",
+    ]),
+  );
+
+  const detailKeys = Array.from(new Set([...def.columns, ...(def.detailColumns || [])]));
+
+  function buildRecordPrintable(row: any): PrintableDocument {
+    const primaryNo = String(
+      (docMeta ? row[docMeta.numberKey] : row[def.columns[0]]) || row.id?.slice(0, 8) || "RECORD",
+    );
+    const status = row.status ? String(row.status) : row.workflow_state ? String(row.workflow_state) : undefined;
+    const isDraft = status === "draft" || status === "pending";
+
+    if (docMeta) {
+      const money = formatMoneyLabel(row.amount, row.currency);
+      const meta: { label: string; value: string }[] = [
+        { label: "Document No.", value: primaryNo },
+        { label: "Currency", value: String(row.currency || "USD") },
+        { label: "Status", value: status ? status.toUpperCase() : "—" },
+        { label: "Revision", value: String(row.workspace_revision ?? 1) },
+      ];
+      if (entity === "invoices") {
+        meta.push(
+          { label: "Due Date", value: formatCell(row.due_date) },
+          { label: "Customer Profile ID", value: formatCell(row.student_id) },
+        );
+      } else if (entity === "quotes") {
+        meta.push(
+          { label: "Valid Until", value: formatCell(row.validity_until) },
+          { label: "Customer Profile ID", value: formatCell(row.student_id) },
+        );
+      } else if (entity === "receipts") {
+        meta.push(
+          { label: "Payment Date", value: formatCell(row.payment_date) },
+          { label: "Payment Method", value: formatCell(row.method) },
+          { label: "Transaction Reference", value: formatCell(row.transaction_reference) },
+          { label: "Linked Invoice ID", value: formatCell(row.invoice_id) },
+          { label: "Verified By", value: row.verified_by ? String(row.verified_by).slice(0, 8) : "Pending" },
+          { label: "Verified At", value: row.verified_at ? new Date(row.verified_at).toLocaleString("en-GB") : "Pending" },
+        );
+      } else if (entity === "expenses") {
+        meta.push(
+          { label: "Expense Date", value: formatCell(row.expense_date) },
+          { label: "Category", value: formatCell(row.category) },
+          { label: "Paid From", value: formatCell(row.paid_from) },
+        );
+      }
+
+      const lineDesc =
+        entity === "expenses"
+          ? String(row.description || row.category || "Recorded operating expense")
+          : entity === "receipts"
+            ? `Payment received via ${row.method || "manual method"}${row.transaction_reference ? ` (Ref: ${row.transaction_reference})` : ""}`
+            : entity === "quotes"
+              ? `Written quotation for agreed academic support scope (Ref: ${primaryNo})`
+              : `Academic support invoice per agreed written scope (Ref: ${primaryNo})`;
+
+      const sigs =
+        entity === "receipts"
+          ? [
+              { label: "Issued / Verified By", value: row.verified_by ? `User ${String(row.verified_by).slice(0, 8)}` : "Pending staff verification" },
+              { label: "Verification Timestamp", value: row.verified_at ? new Date(row.verified_at).toLocaleString("en-GB") : "Not yet verified" },
+            ]
+          : [
+              { label: "Prepared By", value: "Finance / Accounts Office" },
+              { label: "Authorised By", value: "Partnership Management" },
+            ];
+
+      return {
+        filename: `asp-${entity.replace(/s$/, "")}-${primaryNo}`,
+        badge: docMeta.badge,
+        title: docMeta.title,
+        subtitle: def.description,
+        documentNo: primaryNo,
+        status,
+        isDraft,
+        brand,
+        highlightAmount: {
+          label: docMeta.amountLabel,
+          value: money,
+          note:
+            entity === "quotes" && row.validity_until
+              ? `Valid until ${row.validity_until}`
+              : entity === "invoices" && row.due_date
+                ? `Due ${row.due_date}`
+                : entity === "receipts"
+                  ? status === "verified"
+                    ? "Verified manual reference"
+                    : "Pending verification"
+                  : undefined,
+        },
+        meta,
+        tables: [
+          {
+            caption: "Document Summary",
+            headers: ["Reference", "Description", "Currency", "Amount"],
+            numericColumns: [3],
+            rows: [
+              [
+                primaryNo,
+                lineDesc,
+                String(row.currency || "USD"),
+                row.amount !== null && row.amount !== undefined && row.amount !== ""
+                  ? Number(row.amount).toLocaleString("en-GB", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                  : "Not supplied",
+              ],
+            ],
+            totalsRow: ["", "TOTAL", String(row.currency || "USD"), money],
+          },
+        ],
+        signatures: sigs,
+        includePaymentMethods: docMeta.includePayments,
+        disclaimer:
+          entity === "quotes"
+            ? "This quotation is subject to written acceptance and does not represent an invoice or revenue recognition."
+            : entity === "receipts"
+              ? "Official manual payment verification record. No PIN, password, OTP, or full card number is recorded."
+              : "Issued by Academic Support Platform. Verify authenticity directly using published official contact details.",
+      };
+    }
+
+    // Generic branded single-record printable document (orders, enquiries, complaints, policies, services, decisions, etc.)
+    const allFields = Array.from(
+      new Set([...def.columns, ...def.fields.map((f) => f.key), ...(def.detailColumns || [])]),
+    );
+    return {
+      filename: `asp-${entity}-${primaryNo}`,
+      badge: `${def.title.toUpperCase()} RECORD`,
+      title: primaryNo,
+      subtitle: def.description,
+      documentNo: row.id ? String(row.id).slice(0, 8).toUpperCase() : undefined,
+      status,
+      isDraft,
+      brand,
+      meta: [
+        { label: "Module", value: def.title },
+        { label: "Record ID", value: String(row.id || "—") },
+        { label: "Revision", value: String(row.workspace_revision ?? 1) },
+      ],
+      tables: [
+        {
+          caption: "Record Fields",
+          headers: ["Field", "Value"],
+          rows: allFields.map((k) => [humanLabel(k), formatCell(row[k])]),
+        },
+      ],
+    };
+  }
+
+  function buildRecordShare(row: any): { subject: string; body: string; recipient: string } {
+    const primaryNo = String(
+      (docMeta ? row[docMeta.numberKey] : row[def.columns[0]]) || row.id?.slice(0, 8) || "Record",
+    );
+    const label = docMeta ? docMeta.title : `${def.title} Record`;
+    const lines: [string, string][] = [];
+    if (docMeta) {
+      lines.push(["Document No.", primaryNo]);
+      lines.push(["Amount", formatMoneyLabel(row.amount, row.currency)]);
+      lines.push(["Status", String(row.status || "—").toUpperCase()]);
+      if (row.due_date) lines.push(["Due Date", String(row.due_date)]);
+      if (row.validity_until) lines.push(["Valid Until", String(row.validity_until)]);
+      if (row.payment_date) lines.push(["Payment Date", String(row.payment_date)]);
+      if (row.expense_date) lines.push(["Expense Date", String(row.expense_date)]);
+      if (row.method) lines.push(["Payment Method", String(row.method)]);
+      if (row.transaction_reference) lines.push(["Reference", String(row.transaction_reference)]);
+      if (row.category) lines.push(["Category", String(row.category)]);
+      if (row.description) lines.push(["Description", String(row.description)]);
+      if (docMeta.includePayments && brand?.canonicalUrl) {
+        lines.push(["Payment Methods", `${brand.canonicalUrl.replace(/\/$/, "")}/payments`]);
+      }
+    } else {
+      for (const k of def.columns) {
+        lines.push([humanLabel(k), formatCell(row[k])]);
+      }
+    }
+    const brandName = brand?.name || "ACADEMIC SUPPORT PLATFORM";
+    return {
+      subject: `${brandName} — ${label} ${primaryNo}`,
+      body: buildShareText({ brand, docLabel: label, documentNo: primaryNo, lines }),
+      recipient: typeof row.email === "string" ? row.email : "",
+    };
+  }
+
+  function exportRegister(kind: "csv" | "excel" | "pdf") {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const fileBase = `asp-${entity}-register-${stamp}`;
+    const headers = exportKeys.map(humanLabel);
+    const matrix = filtered.map((r) =>
+      exportKeys.map((k) => {
+        const val = r[k];
+        if (k === "amount" && val !== null && val !== undefined && val !== "") {
+          const n = Number(val);
+          return Number.isFinite(n) ? n : String(val);
+        }
+        return val ?? "";
+      }),
+    );
+
+    if (kind === "csv") {
+      downloadCsv(fileBase, headers, matrix);
+      return;
+    }
+    if (kind === "excel") {
+      downloadExcel(
+        fileBase,
+        `${def.title} Register`,
+        headers,
+        matrix,
+        brand,
+        `${filtered.length} records exported${q ? ` (filtered by "${q}")` : ""}`,
+      );
+      return;
+    }
+
+    const pdfKeys = def.columns;
+    const numCols = pdfKeys
+      .map((k, i) => (k === "amount" || k === "sort_order" ? i : -1))
+      .filter((i) => i >= 0);
+    openPrintableDocument({
+      filename: fileBase,
+      badge: `${def.title.toUpperCase()} REPORT`,
+      title: `${def.title} Register`,
+      subtitle: def.description,
+      documentNo: `REG-${entity.toUpperCase()}-${stamp}`,
+      brand,
+      meta: [
+        { label: "Records Included", value: String(filtered.length) },
+        { label: "Total Loaded", value: String(rows.length) },
+        { label: "Filter", value: q || "All records on page" },
+      ],
+      tables: [
+        {
+          caption: `${def.title} (${filtered.length})`,
+          headers: pdfKeys.map(humanLabel),
+          numericColumns: numCols,
+          rows: filtered.map((r) =>
+            pdfKeys.map((k) =>
+              k === "amount" && r[k] !== null && r[k] !== undefined && r[k] !== ""
+                ? Number(r[k]).toLocaleString("en-GB", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                : formatCell(r[k]),
+            ),
+          ),
+        },
+      ],
+    });
+  }
+
+  function exportSingleSpreadsheet(row: any, kind: "csv" | "excel") {
+    const primaryNo = String(
+      (docMeta ? row[docMeta.numberKey] : row[def.columns[0]]) || row.id?.slice(0, 8) || "record",
+    );
+    const fileBase = `asp-${entity}-${primaryNo}`;
+    const headers = ["Field", "Value"];
+    const matrix = exportKeys.map((k) => [humanLabel(k), formatCell(row[k])]);
+    if (kind === "csv") {
+      downloadCsv(fileBase, headers, matrix);
+    } else {
+      downloadExcel(fileBase, `${def.title} ${primaryNo}`, headers, matrix, brand, def.description);
+    }
+  }
 
   function open(row: any, copy = false) {
     const v = editable ? projectFieldValues(def.fields, row) : {};
@@ -132,12 +474,10 @@ export default function EntityManager({
       : `${n}/${row.required_approvals} owner approvals`;
   }
 
-  const detailKeys = Array.from(new Set([...def.columns, ...(def.detailColumns || [])]));
-
   return (
     <>
-      <div className="module-toolbar">
-        <label className="table-search workspace-input" style={{ maxWidth: 360 }}>
+      <div className="module-toolbar" style={{ flexWrap: "wrap", gap: 8 }}>
+        <label className="table-search workspace-input" style={{ maxWidth: 320 }}>
           <Search size={14} />
           <input
             style={{ width: "100%" }}
@@ -147,14 +487,41 @@ export default function EntityManager({
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <span className="table-count">{rows.length} records on this page</span>
-        {def.create && editable && (
-          <button className="exec-button primary" onClick={() => open(null)}>
-            <Plus size={14} />
-            Create {def.policy ? "new version" : "record"}
+        <span className="table-count">{filtered.length} of {rows.length} records</span>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginLeft: "auto" }}>
+          <button
+            type="button"
+            className="exec-button ghost"
+            onClick={() => exportRegister("pdf")}
+            title="Open printable view with platform logo (Save as PDF)"
+          >
+            <Printer size={13} /> Print / PDF
           </button>
-        )}
+          <button
+            type="button"
+            className="exec-button ghost"
+            onClick={() => exportRegister("csv")}
+            title="Download CSV file"
+          >
+            <Download size={13} /> CSV
+          </button>
+          <button
+            type="button"
+            className="exec-button ghost"
+            onClick={() => exportRegister("excel")}
+            title="Download styled Excel workbook (.xls)"
+          >
+            <FileSpreadsheet size={13} /> Excel
+          </button>
+          {def.create && editable && (
+            <button type="button" className="exec-button primary" onClick={() => open(null)}>
+              <Plus size={14} />
+              Create {def.policy ? "new version" : "record"}
+            </button>
+          )}
+        </div>
       </div>
+
       <div className="panel table-overflow">
         <table className="exec-table">
           <thead>
@@ -176,24 +543,64 @@ export default function EntityManager({
                 ))}
                 {entity === "decisions" && <td>{decisionStatus(r)}</td>}
                 <td>
-                  <button
-                    className="exec-button ghost"
-                    onClick={() => open(r)}
-                    aria-label={`${editable ? "Edit" : "View"} ${r[def.columns[0]] ?? r.id}`}
-                  >
-                    {editable ? <Pencil size={12} /> : <Eye size={12} />}{" "}
-                    {editable ? "Edit" : "View"}
-                  </button>
-                  {def.policy && editable && (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <button
+                      type="button"
                       className="exec-button ghost"
-                      style={{ marginLeft: 7 }}
-                      onClick={() => open(r, true)}
+                      onClick={() => open(r)}
+                      aria-label={`${editable ? "Edit" : "View"} ${r[def.columns[0]] ?? r.id}`}
                     >
-                      <Copy size={12} />
-                      New version
+                      {editable ? <Pencil size={12} /> : <Eye size={12} />}{" "}
+                      {editable ? "Edit" : "View"}
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      className="exec-button ghost"
+                      onClick={() => openPrintableDocument(buildRecordPrintable(r))}
+                      aria-label={`Print or download PDF for ${r[def.columns[0]] ?? r.id}`}
+                      title="Print / Save as PDF with ASP logo"
+                    >
+                      <Printer size={12} /> PDF
+                    </button>
+                    {docMeta && (
+                      <>
+                        <button
+                          type="button"
+                          className="exec-button ghost"
+                          onClick={() => {
+                            const s = buildRecordShare(r);
+                            shareViaEmail(s.subject, s.body, s.recipient);
+                          }}
+                          aria-label={`Share ${r[def.columns[0]] ?? r.id} via email`}
+                          title="Share via Email"
+                        >
+                          <Mail size={12} /> Email
+                        </button>
+                        <button
+                          type="button"
+                          className="exec-button ghost"
+                          onClick={() => {
+                            const s = buildRecordShare(r);
+                            shareViaWhatsApp(s.body);
+                          }}
+                          aria-label={`Share ${r[def.columns[0]] ?? r.id} via WhatsApp`}
+                          title="Share via WhatsApp"
+                        >
+                          <MessageCircle size={12} /> WhatsApp
+                        </button>
+                      </>
+                    )}
+                    {def.policy && editable && (
+                      <button
+                        type="button"
+                        className="exec-button ghost"
+                        onClick={() => open(r, true)}
+                      >
+                        <Copy size={12} />
+                        New version
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -216,9 +623,10 @@ export default function EntityManager({
       </div>
       <p className="quiet-note" style={{ marginTop: 12 }}>
         {editable
-          ? "No destructive delete is exposed. Use archive/cancel/inactive states so history remains available."
-          : "This register is read-only through the database management policy. Records remain visible for review and audit."}
+          ? "No destructive delete is exposed. Use archive/cancel/inactive states so history remains available. All PDF prints include the official platform logo."
+          : "This register is read-only through the database management policy. Records remain visible for review, export, and audit."}
       </p>
+
       <dialog
         ref={dialog}
         className="detail-dialog management-dialog"
@@ -241,6 +649,62 @@ export default function EntityManager({
             <X size={20} />
           </button>
         </div>
+
+        {selected && (
+          <div
+            style={{
+              display: "flex",
+              gap: 7,
+              flexWrap: "wrap",
+              padding: "10px 0 14px",
+              marginBottom: 12,
+              borderBottom: "1px solid var(--stroke)",
+            }}
+          >
+            <button
+              type="button"
+              className="exec-button ghost"
+              onClick={() => openPrintableDocument(buildRecordPrintable(selected))}
+            >
+              <Printer size={13} /> Print / Save PDF
+            </button>
+            <button
+              type="button"
+              className="exec-button ghost"
+              onClick={() => exportSingleSpreadsheet(selected, "csv")}
+            >
+              <Download size={13} /> CSV
+            </button>
+            <button
+              type="button"
+              className="exec-button ghost"
+              onClick={() => exportSingleSpreadsheet(selected, "excel")}
+            >
+              <FileSpreadsheet size={13} /> Excel
+            </button>
+            <button
+              type="button"
+              className="exec-button ghost"
+              onClick={() => {
+                const s = buildRecordShare(selected);
+                shareViaEmail(s.subject, s.body, s.recipient);
+              }}
+            >
+              <Mail size={13} /> Share Email
+            </button>
+            <button
+              type="button"
+              className="exec-button ghost"
+              onClick={() => {
+                const s = buildRecordShare(selected);
+                shareViaWhatsApp(s.body);
+              }}
+            >
+              <MessageCircle size={13} /> Share WhatsApp
+            </button>
+          </div>
+        )}
+
         {editable ? (
           <form onSubmit={submit}>
             <Fields

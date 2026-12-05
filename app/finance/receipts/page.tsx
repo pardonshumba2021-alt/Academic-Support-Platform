@@ -1,2 +1,4 @@
-import GatedFinanceModule from "@/components/workspace/GatedFinanceModule";
-export default function Page(){return <GatedFinanceModule section="receipts"/>}
+import { redirect } from "next/navigation";
+export default function Page() {
+  redirect("/finance/manage/receipts");
+}

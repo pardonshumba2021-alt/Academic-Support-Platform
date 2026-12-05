@@ -55,7 +55,9 @@ export default function FounderLogin() {
       }
       if (!["owner", "admin"].includes(profile.role)) {
         await supabase.auth.signOut();
-        setError("Access denied: this account does not have founder/admin permissions.");
+        setError(
+          "This page is for founders and admins only. Please sign in at /login for accountant (finance), tutor, reviewer, or student access.",
+        );
         return;
       }
       // Full navigation avoids reusing a prefetched unauthenticated server page.
@@ -131,7 +133,7 @@ export default function FounderLogin() {
       </form>
       <div className="text-center mt-4 text-sm">
         <Link href="/login" className="text-teal underline">
-          Student Login →
+          Accountant, Staff &amp; Student Login →
         </Link>{" "}
         •{" "}
         <Link href="/forgot-password" className="text-teal underline">

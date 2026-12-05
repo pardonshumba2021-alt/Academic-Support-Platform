@@ -29,6 +29,7 @@ const ROUTE_ALIASES: Record<string, string> = {
   "/admin/manage/config-business": "/admin/settings",
   "/finance/manage/quotes": "/finance/quotes",
   "/finance/manage/invoices": "/finance/invoices",
+  "/finance/manage/receipts": "/finance/receipts",
   "/finance/manage/expenses": "/finance/expenses",
 };
 

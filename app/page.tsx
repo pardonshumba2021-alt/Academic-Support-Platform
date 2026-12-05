@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { publicRates, rateLabel } from "@/lib/management/pricing";
 import { publicConfig, whatsappLink } from "@/lib/management/public-config";
+import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { createClient } from "@/lib/supabase/server";
 import ServiceCard from "@/components/ServiceCard";
+import PaymentMethodsSection from "@/components/PaymentMethodsSection";
 
 export default async function Home() {
   const [rates, c, supabase] = await Promise.all([
@@ -20,6 +22,7 @@ export default async function Home() {
     .order("sort_order")
     .limit(6);
   const wa = whatsappLink(b);
+  const brand = documentBrandFromConfig(c);
   const legalHeading =
     String(b.legal_name || "").trim().toLowerCase() === "the partnership"
       ? b.name || "Academic Support Platform"
@@ -56,6 +59,9 @@ export default async function Home() {
             <Link href="/contact" className="border border-white/40 px-5 py-3 rounded-full">
               Discuss your learning goals
             </Link>
+            <a href="#payment-methods" className="border border-white/40 px-5 py-3 rounded-full">
+              Payment methods
+            </a>
             {wa && (
               <a
                 href={wa}
@@ -110,6 +116,8 @@ export default async function Home() {
           )}
         </div>
       </section>
+
+      <PaymentMethodsSection brand={brand} compact />
 
       <section className="mx-auto max-w-7xl px-4 py-14">
         <h2 className="text-2xl font-bold text-navy">Founded by</h2>

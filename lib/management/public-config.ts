@@ -8,6 +8,7 @@ export type PublicConfig = {
   service_page: Record<string, any>;
   founders: Record<string, any>;
   commercial: Record<string, any>;
+  payments: Record<string, any>;
   social: Record<string, string>;
 };
 
@@ -53,6 +54,23 @@ const defaults: PublicConfig = {
     refund_rule: "Refund terms must be confirmed in the written agreement.",
     revision_rule: "Agree any revision scope in the written quote.",
   },
+  payments: {
+    headline: "Accepted payment methods",
+    intro:
+      "Payments are accepted via manual reference after you receive a written quote and official invoice. Use your invoice number as your payment reference, then share proof of payment via WhatsApp or email for verification and an official receipt.",
+    currencies: "USD, ZWG (ZiG), ZAR, EUR, GBP",
+    instructions:
+      "Request a written quote first. Never share your PIN, password, OTP, or full card number with anyone.",
+    account_holder_note:
+      "Verify exact account name and number on your issued invoice before sending funds.",
+    posb_usd_account: "",
+    posb_zwg_account: "",
+    ecocash_account: "",
+    innbucks_account: "",
+    onemoney_account: "",
+    other_methods:
+      "International bank transfers and other approved arrangements can be quoted on request.",
+  },
 };
 
 export async function publicConfig(): Promise<PublicConfig> {
@@ -69,6 +87,7 @@ export async function publicConfig(): Promise<PublicConfig> {
       service_page: { ...defaults.service_page },
       founders: { ...defaults.founders },
       commercial: { ...defaults.commercial },
+      payments: { ...defaults.payments },
       social: { ...defaults.social },
     };
     for (const row of data || []) {

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { publicConfig } from "@/lib/management/public-config";
+import { documentBrandFromConfig } from "@/lib/documents/brand";
+import PaymentMethodsSection from "@/components/PaymentMethodsSection";
 
 export const metadata = { title: "Payments & commercial terms" };
 
 export default async function Page() {
   const c = await publicConfig();
+  const brand = documentBrandFromConfig(c);
   const depositMode = String(c.commercial.deposit_mode || "").trim();
   const depositCopy =
     depositMode.toLowerCase() === "none"
@@ -26,26 +29,32 @@ export default async function Page() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14">
-      <h1 className="text-3xl font-bold text-navy">Payments &amp; commercial terms</h1>
-      <p className="text-slate-600 mt-5">
-        Obtain a written quote and an issued invoice before making payment. This website does not
-        currently provide a connected online checkout. Verify any payment instructions directly with
-        the partnership using its published contact details.
+    <div className="mx-auto max-w-6xl px-4 py-14">
+      <h1 className="text-3xl md:text-4xl font-bold text-navy">
+        Payments &amp; commercial terms
+      </h1>
+      <p className="text-slate-600 mt-4 max-w-3xl">
+        Obtain a written quote and an issued invoice before making payment. This website supports
+        manual payment verification across the channels below rather than an unapproved automated
+        checkout. Always verify payment details directly with the partnership.
       </p>
-      <div className="space-y-5 mt-8">
+
+      <PaymentMethodsSection brand={brand} />
+
+      <h2 className="text-2xl font-bold text-navy mt-12">Commercial terms</h2>
+      <div className="grid md:grid-cols-2 gap-5 mt-6">
         {rows.map(([t, b]) => (
-          <section key={t} className="border rounded-xl p-6">
-            <h2 className="font-bold text-navy">{t}</h2>
-            <p className="public-copy text-slate-600 mt-3">{b}</p>
+          <section key={t} className="border rounded-xl p-6 bg-white">
+            <h3 className="font-bold text-navy">{t}</h3>
+            <p className="public-copy text-slate-600 mt-2 text-sm">{b}</p>
           </section>
         ))}
       </div>
       <p className="text-sm text-slate-500 mt-7">
-        Never share a PIN, password, OTP, or full card details with staff. Recording a provider as
-        reviewed in the owner workspace does not activate checkout.
+        Never share a PIN, password, OTP, or full card details with staff. Official printable
+        receipts with our platform logo are issued after manual payment verification.
       </p>
-      <Link href="/contact" className="inline-block text-teal mt-7 underline">
+      <Link href="/contact" className="inline-block text-teal font-semibold mt-7 underline">
         Contact the partnership →
       </Link>
     </div>

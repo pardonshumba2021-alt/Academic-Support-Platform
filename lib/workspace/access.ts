@@ -10,7 +10,8 @@ export async function workspaceAccess(allowed: string[]) {
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) {
-    redirect(allowed.includes("student") ? "/login" : "/founder-login");
+    const founderOnly = allowed.every((r) => r === "owner" || r === "admin");
+    redirect(founderOnly ? "/founder-login" : "/login");
   }
   const { data: profile, error } = await supabase
     .from("profiles")

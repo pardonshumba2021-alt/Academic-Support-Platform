@@ -1,6 +1,8 @@
 import AccountingWorkspace from "@/components/workspace/AccountingWorkspace";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import { workspaceAccess } from "@/lib/workspace/access";
+import { publicConfig } from "@/lib/management/public-config";
+import { documentBrandFromConfig } from "@/lib/documents/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +58,8 @@ export default async function Page() {
       </>
     );
   }
+  const cfg = await publicConfig();
+  const brand = documentBrandFromConfig(cfg);
   return (
     <AccountingWorkspace
       role={profile.role}
@@ -66,6 +70,7 @@ export default async function Page() {
       periods={p.data || []}
       review={r.data || null}
       events={e.data || []}
+      brand={brand}
     />
   );
 }
