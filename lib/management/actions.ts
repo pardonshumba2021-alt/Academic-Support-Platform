@@ -141,12 +141,16 @@ export async function submitEnquiry(input: {
     return { ok: false, error: "Check the enquiry fields and try again." };
   }
   const supabase = await createClient();
-  const { error } = await supabase.from("enquiries").insert({
-    name,
-    email,
-    subject,
-    message: body,
-    status: "new",
+  const { error } = await supabase.rpc("submit_public_enquiry", {
+    p_input: {
+      name,
+      email,
+      subject,
+      message: body,
+      consent: true,
+      policy_id: input.policy_id || null,
+      website: "",
+    },
   });
   return error ? { ok: false, error: message(error) } : { ok: true };
 }

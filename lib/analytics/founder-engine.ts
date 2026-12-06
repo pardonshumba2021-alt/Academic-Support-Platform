@@ -1264,9 +1264,10 @@ export function computeFounderAnalytics(
   // Enquiries, Complaints, Appointments, Milestones, Vault, Messages, Reviews
   const curEnquiries = raw.enquiries.filter((e) => inCurrent(parseMs(e.created_at)));
   const prevEnquiries = raw.enquiries.filter((e) => inPrevious(parseMs(e.created_at)));
-  const openEnquiries = raw.enquiries.filter((e) => !["resolved", "closed", "converted", "archived"].includes(String(e.status || "").toLowerCase()));
+  const openEnquiries = raw.enquiries.filter((e) => !["resolved", "closed", "converted", "archived", "spam"].includes(String(e.status || "").toLowerCase()));
   const openComplaints = raw.complaints.filter((c) => !["resolved", "closed"].includes(String(c.status || "").toLowerCase()));
-  const upcomingAppointments = raw.appointments.filter((a) => parseMs(a.scheduled_at) >= nowMs && String(a.status || "") !== "cancelled");
+  const upcomingAppointments = raw.appointments.filter((a) => parseMs(a.scheduled_at) >= nowMs && !["cancelled", "declined", "no_show", "completed"].includes(String(a.status || "").toLowerCase()));
+  const pendingAppointments = raw.appointments.filter((a) => ["requested", "proposed", "reschedule_requested"].includes(String(a.status || "").toLowerCase()));
   const completedMilestones = raw.milestones.filter((m) => String(m.status || "").toLowerCase() === "completed").length;
   const milestoneRate = raw.milestones.length > 0 ? roundHalfUp((completedMilestones / raw.milestones.length) * 100, 1) : null;
   const vaultBytes = raw.orderFiles.reduce((s, f) => s + num(f.file_size), 0);
@@ -1923,11 +1924,22 @@ export function computeFounderAnalytics(
       group: "Operations & Academic",
       title: "Enquiries Inbox",
       href: "/admin/enquiries",
-      description: "Incoming learner & partner enquiries from the contact page",
+      description: "Inbound leads from /contact & manual logs — triage, assign, reply & convert",
       primaryMetric: `${raw.enquiries.length} total`,
       secondaryMetric: `${openEnquiries.length} open`,
       status: openEnquiries.length > 0 ? "action" : "healthy",
-      roles: "Owner · Admin",
+      roles: "Owner · Admin · Support",
+    },
+    {
+      id: "ops-appointments",
+      group: "Operations & Academic",
+      title: "Appointments & Scheduling",
+      href: "/admin/appointments",
+      description: "Governed tutoring & coaching sessions — confirm slots, assign contacts & rules",
+      primaryMetric: `${raw.appointments.length} total`,
+      secondaryMetric: pendingAppointments.length > 0 ? `${pendingAppointments.length} pending` : `${upcomingAppointments.length} upcoming`,
+      status: pendingAppointments.length > 0 ? "action" : "healthy",
+      roles: "Owner · Admin · Operations · Tutors",
     },
     {
       id: "ops-complaints",

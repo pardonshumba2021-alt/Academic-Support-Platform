@@ -6,9 +6,13 @@ import { modules, settings } from "@/lib/management/registry";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { loadOrdersForHub } from "@/lib/orders/loader";
+import { loadEnquiriesForHub } from "@/lib/enquiries/loader";
+import { loadAppointmentsForHub } from "@/lib/appointments/loader";
 import { ALL_ROLES } from "@/lib/constants/roles";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import OrdersHub from "@/components/orders/OrdersHub";
+import EnquiriesHub from "@/components/enquiries/EnquiriesHub";
+import AppointmentsHub from "@/components/appointments/AppointmentsHub";
 import SettingEditor from "./SettingEditor";
 import FoundersEditor from "./FoundersEditor";
 import EntityManager from "./EntityManager";
@@ -30,9 +34,13 @@ function Setup({ error }: { error: any }) {
 export default async function ManagementPage({
   module,
   page = 1,
+  basePath = "/admin",
+  fromEnquiry = null,
 }: {
   module: string;
   page?: number;
+  basePath?: "/admin" | "/manage";
+  fromEnquiry?: string | null;
 }) {
   const { supabase, profile } = await workspaceAccess(ALL_ROLES);
   const { data: caps, error: capError } = await supabase.rpc("workspace_my_capabilities");
@@ -183,6 +191,97 @@ export default async function ManagementPage({
         Your role does not have {def.permission} management permission. An owner can change role
         permissions in the control centre.
       </div>
+    );
+  }
+
+  // Dedicated rich Enquiries & Inbound Lead Triage Hub
+  if (module === "enquiries") {
+    const [hubData, cfg] = await Promise.all([
+      loadEnquiriesForHub(supabase, { page, pageSize: 100 }),
+      publicConfig(),
+    ]);
+    const brand = documentBrandFromConfig(cfg);
+    return (
+      <>
+        <div className="page-heading">
+          <ModuleHeading section="MANAGEMENT" title={def.title} description={def.description} />
+          <Link
+            href={basePath === "/admin" ? "/admin/appointments" : "/manage/appointments"}
+            className="exec-button ghost"
+            style={{ marginTop: 15 }}
+          >
+            Appointments schedule →
+          </Link>
+        </div>
+        <Suspense fallback={<p className="quiet-note">Loading enquiries…</p>}>
+          <EnquiriesHub
+            rows={hubData.rows}
+            staffOptions={hubData.staffOptions}
+            orderOptions={hubData.orderOptions}
+            currentUserId={profile.id}
+            currentRole={profile.role}
+            brand={brand}
+            hasPublishedPrivacyPolicy={hubData.hasPublishedPrivacyPolicy}
+            basePath={basePath}
+            error={hubData.error}
+          />
+        </Suspense>
+        <nav aria-label="Record pages" className="management-actions">
+          {page > 1 && (
+            <Link className="exec-button ghost" href={`?page=${page - 1}`}>
+              Previous 100
+            </Link>
+          )}
+          <span className="quiet-note">
+            Page {page} · sequential ENQ reference codes · all changes audit-logged
+          </span>
+          {hubData.rows.length === 100 && (
+            <Link className="exec-button ghost" href={`?page=${page + 1}`}>
+              Next 100
+            </Link>
+          )}
+        </nav>
+      </>
+    );
+  }
+
+  // Dedicated rich Appointments & Scheduling Command Hub
+  if (module === "appointments") {
+    const [hubData, cfg] = await Promise.all([
+      loadAppointmentsForHub(supabase, {
+        scope: "staff",
+        userId: profile.id,
+        fromEnquiryId: fromEnquiry,
+      }),
+      publicConfig(),
+    ]);
+    const brand = documentBrandFromConfig(cfg);
+    return (
+      <>
+        <div className="page-heading">
+          <ModuleHeading section="MANAGEMENT" title={def.title} description={def.description} />
+          <Link
+            href={basePath === "/admin" ? "/admin/enquiries" : "/manage/enquiries"}
+            className="exec-button ghost"
+            style={{ marginTop: 15 }}
+          >
+            Enquiries inbox →
+          </Link>
+        </div>
+        <Suspense fallback={<p className="quiet-note">Loading appointments…</p>}>
+          <AppointmentsHub
+            rows={hubData.rows}
+            notes={hubData.notes}
+            directory={hubData.directory}
+            mode="staff"
+            currentUserId={profile.id}
+            currentRole={profile.role}
+            brand={brand}
+            prefillEnquiry={hubData.prefillEnquiry}
+            error={hubData.error}
+          />
+        </Suspense>
+      </>
     );
   }
 

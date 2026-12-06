@@ -53,7 +53,9 @@ export default async function Page() {
               <h2>{m.title}</h2>
               <p>{m.description}</p>
               <span className="text-link">
-                {m.fields.length > 0 ? "Manage records →" : "View records →"}
+                {m.fields.length > 0 || m.create || key === "orders"
+                  ? "Manage records →"
+                  : "View records →"}
               </span>
             </Link>
           ))}

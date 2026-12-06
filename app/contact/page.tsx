@@ -172,14 +172,7 @@ export default async function Page() {
         </div>
       </div>
 
-      {notice ? (
-        <ContactForm policyId={notice.id || ""} />
-      ) : (
-        <p className="border rounded-xl p-6 text-slate-600 bg-slate-50">
-          Please use either founder&apos;s direct contact details above. The online message form
-          opens once the partnership publishes its privacy notice.
-        </p>
-      )}
+      <ContactForm policyId={notice?.id || ""} hasPublishedPrivacy={Boolean(notice)} />
     </div>
   );
 }

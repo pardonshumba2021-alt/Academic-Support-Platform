@@ -1217,7 +1217,10 @@ export default function FounderLiveDashboard({
         </div>
 
         {/* 9-Tab Navigation Rail */}
-        <div className="mt-2.5 flex items-center gap-1 overflow-x-auto border-t border-white/[0.06] pb-0.5 pt-2">
+        <div
+          className="mt-2.5 flex items-center gap-1 overflow-x-auto border-t border-white/[0.06] pb-1 pt-2 xl:flex-wrap xl:overflow-visible"
+          style={{ scrollbarWidth: "thin", scrollbarColor: "#334252 transparent" }}
+        >
           {TAB_ITEMS.map((item) => {
             const active = tab === item.key;
             return (
@@ -1586,11 +1589,11 @@ export default function FounderLiveDashboard({
                   { label: "General Ledger", href: "/finance/ledger", val: `${books.postedJournalsCount} posted` },
                   { label: "Payment Proofs", href: "/finance/receipts", val: `${stats.finance.pendingPaymentSubmissionsCount} pending` },
                   { label: "Orders Board", href: "/admin/orders", val: `${stats.operations.activeOrdersCount} active` },
+                  { label: "Appointments", href: "/admin/appointments", val: `${stats.operations.upcomingAppointmentsCount} upcoming` },
                   { label: "Enquiries", href: "/admin/enquiries", val: `${stats.operations.openEnquiriesCount} open` },
                   { label: "Monthly Payroll", href: "/finance/payroll", val: `${stats.people.activeEmployeesCount} staff` },
                   { label: "Fixed Assets", href: "/finance/assets", val: `${stats.assets.activeCount} assets` },
                   { label: "20-Role Access", href: "/admin/manage/access", val: `${stats.people.enabledPermissions} rules` },
-                  { label: "Blog / Resources", href: "/resources", val: `${stats.contentAndGov.publishedPostsCount} posts` },
                 ].map((q) => (
                   <Link
                     key={q.href}

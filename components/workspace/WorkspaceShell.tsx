@@ -25,6 +25,7 @@ import { InstallAppButton } from "@/components/pwa/InstallAppProvider";
 
 const ROUTE_ALIASES: Record<string, string> = {
   "/admin/manage/enquiries": "/admin/enquiries",
+  "/admin/manage/appointments": "/admin/appointments",
   "/admin/manage/orders": "/admin/orders",
   "/admin/manage/access": "/admin/users",
   "/admin/manage/services": "/admin/services",
