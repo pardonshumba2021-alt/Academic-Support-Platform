@@ -15,10 +15,13 @@ import {
   FileSpreadsheet,
   Mail,
   MessageCircle,
+  ArrowRightLeft,
 } from "lucide-react";
+import Link from "next/link";
 import { modules, type Field } from "@/lib/management/registry";
 import { saveRecord, recordApproval } from "@/lib/management/actions";
 import type { DocumentBrand } from "@/lib/documents/brand";
+import type { AccountRow } from "@/lib/accounting/engine";
 import {
   buildShareText,
   downloadCsv,
@@ -29,6 +32,7 @@ import {
   shareViaWhatsApp,
   type PrintableDocument,
 } from "@/lib/documents/export";
+import SubledgerJournalModal, { type SubledgerTarget } from "@/components/workspace/SubledgerJournalModal";
 import Fields from "./Fields";
 
 const FINANCE_DOC_META: Record<
@@ -102,16 +106,26 @@ export default function EntityManager({
   approvals = [],
   reviews = [],
   brand,
+  accounts = [],
+  journals = [],
+  accountingConfig,
 }: {
   entity: string;
   rows: any[];
   approvals?: any[];
   reviews?: any[];
   brand?: DocumentBrand;
+  accounts?: AccountRow[];
+  journals?: { id: string; journal_no: string; status: string; currency?: string; entry_date?: string }[];
+  accountingConfig?: { reportingCurrency: string; precision: number; fxRateSource: string };
 }) {
   const def = modules[entity];
   const editable = def.fields.length > 0;
   const docMeta = FINANCE_DOC_META[entity];
+  const isPostingSubledger = ["invoices", "receipts", "expenses"].includes(entity);
+  const canPostToGl = isPostingSubledger && accounts.length > 0;
+  const accountMap = new Map(accounts.map((a) => [a.id, a]));
+  const journalMap = new Map(journals.map((j) => [j.id, j]));
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<any>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -119,8 +133,74 @@ export default function EntityManager({
   const [feedback, setFeedback] = useState("");
   const [isError, setIsError] = useState(false);
   const [reason, setReason] = useState("");
+  const [glTarget, setGlTarget] = useState<SubledgerTarget | null>(null);
+  const [glBanner, setGlBanner] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+
+  function formatResolvedCell(key: string, value: unknown): string {
+    if ((key === "debit_account_id" || key === "credit_account_id") && typeof value === "string" && value) {
+      const a = accountMap.get(value);
+      return a ? `${a.account_code} · ${a.account_name}` : value;
+    }
+    if (key === "journal_id" && typeof value === "string" && value) {
+      const j = journalMap.get(value);
+      return j ? `${j.journal_no} (${j.status})` : value;
+    }
+    return formatCell(value);
+  }
+
+  function isRowEligibleForGl(r: any): boolean {
+    const st = String(r.status || "");
+    const amt = Number(r.amount || 0);
+    if (!Number.isFinite(amt) || amt <= 0) return false;
+    if (entity === "invoices") return ["sent", "paid", "overdue"].includes(st);
+    if (entity === "receipts") return st === "verified";
+    if (entity === "expenses") return ["approved", "paid"].includes(st);
+    return false;
+  }
+
+  function toSubledgerTarget(r: any): SubledgerTarget {
+    const repCur = accountingConfig?.reportingCurrency || "USD";
+    const today = new Date().toISOString().slice(0, 10);
+    if (entity === "invoices") {
+      return {
+        entity: "invoice",
+        id: r.id,
+        docNo: r.invoice_no || r.id.slice(0, 8),
+        amount: Number(r.amount || 0),
+        currency: String(r.currency || repCur).toUpperCase(),
+        defaultDate: r.due_date || today,
+        debitAccountId: r.debit_account_id,
+        creditAccountId: r.credit_account_id,
+        description: `Invoice ${r.invoice_no} (${r.status})`,
+      };
+    }
+    if (entity === "receipts") {
+      return {
+        entity: "receipt",
+        id: r.id,
+        docNo: r.receipt_no || r.id.slice(0, 8),
+        amount: Number(r.amount || 0),
+        currency: String(r.currency || repCur).toUpperCase(),
+        defaultDate: r.payment_date || today,
+        debitAccountId: r.debit_account_id,
+        creditAccountId: r.credit_account_id,
+        description: `Verified receipt ${r.receipt_no}${r.method ? ` via ${r.method}` : ""}${r.transaction_reference ? ` (Ref: ${r.transaction_reference})` : ""}`,
+      };
+    }
+    return {
+      entity: "expense",
+      id: r.id,
+      docNo: r.expense_no || r.id.slice(0, 8),
+      amount: Number(r.amount || 0),
+      currency: String(r.currency || repCur).toUpperCase(),
+      defaultDate: r.expense_date || today,
+      debitAccountId: r.debit_account_id,
+      creditAccountId: r.credit_account_id,
+      description: `Expense ${r.expense_no} — ${r.category || r.description || ""}`.trim(),
+    };
+  }
 
   const filtered = rows.filter((r) =>
     def.columns
@@ -522,6 +602,21 @@ export default function EntityManager({
         </div>
       </div>
 
+      {glBanner && (
+        <p className="governance-success" role="status" style={{ marginBottom: 14 }}>
+          {glBanner}{" "}
+          <Link href="/finance/accounting" style={{ color: "#9dd8c6", textDecoration: "underline" }}>
+            Open Journal queue →
+          </Link>
+        </p>
+      )}
+      {entity === "quotes" && (
+        <p className="quiet-note" style={{ marginBottom: 12 }}>
+          <strong>Non-posting register:</strong> Quotes do not create General Ledger entries or
+          revenue until accepted and converted to an issued invoice or verified receipt.
+        </p>
+      )}
+
       <div className="panel table-overflow">
         <table className="exec-table">
           <thead>
@@ -529,18 +624,44 @@ export default function EntityManager({
               {def.columns.map((k) => (
                 <th key={k}>{k.replace(/_placeholder/g, "").replace(/_/g, " ").toUpperCase()}</th>
               ))}
+              {isPostingSubledger && <th>GL JOURNAL</th>}
               {entity === "decisions" && <th>RECORDED APPROVALS</th>}
               <th>ACTIONS</th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r) => (
+            {filtered.map((r) => {
+              const linkedJournal = r.journal_id ? journalMap.get(r.journal_id) : undefined;
+              const eligible = isRowEligibleForGl(r);
+              const needsGlJournal =
+                canPostToGl && eligible && (!linkedJournal || linkedJournal.status === "cancelled");
+              return (
               <tr key={r.id}>
                 {def.columns.map((k, i) => (
                   <td key={k}>
-                    {i === 0 ? <strong>{formatCell(r[k])}</strong> : formatCell(r[k])}
+                    {i === 0 ? <strong>{formatResolvedCell(k, r[k])}</strong> : formatResolvedCell(k, r[k])}
                   </td>
                 ))}
+                {isPostingSubledger && (
+                  <td>
+                    {linkedJournal && linkedJournal.status !== "cancelled" ? (
+                      <Link
+                        href="/finance/accounting"
+                        className={`badge ${linkedJournal.status === "posted" ? "" : "blue"}`}
+                        style={{ textDecoration: "none" }}
+                        title="Inspect linked journal in Accounting Controls"
+                      >
+                        {linkedJournal.status.toUpperCase()} · {linkedJournal.journal_no}
+                      </Link>
+                    ) : r.journal_id ? (
+                      <span className="badge blue">Linked</span>
+                    ) : eligible ? (
+                      <span className="badge amber">Unposted</span>
+                    ) : (
+                      <span className="badge neutral">Not eligible</span>
+                    )}
+                  </td>
+                )}
                 {entity === "decisions" && <td>{decisionStatus(r)}</td>}
                 <td>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -553,6 +674,16 @@ export default function EntityManager({
                       {editable ? <Pencil size={12} /> : <Eye size={12} />}{" "}
                       {editable ? "Edit" : "View"}
                     </button>
+                    {needsGlJournal && (
+                      <button
+                        type="button"
+                        className="exec-button primary"
+                        onClick={() => setGlTarget(toSubledgerTarget(r))}
+                        title="Prepare balanced double-entry journal linked to this document"
+                      >
+                        <ArrowRightLeft size={12} /> → GL Journal
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="exec-button ghost"
@@ -603,10 +734,11 @@ export default function EntityManager({
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
             {!filtered.length && (
               <tr>
-                <td colSpan={def.columns.length + (entity === "decisions" ? 2 : 1)}>
+                <td colSpan={def.columns.length + (entity === "decisions" ? 2 : 1) + (isPostingSubledger ? 1 : 0)}>
                   <div className="empty-state">
                     <h3>No matching records</h3>
                     <p>
@@ -711,6 +843,7 @@ export default function EntityManager({
               fields={def.fields}
               values={values}
               disabled={busy}
+              accounts={accounts}
               onChange={(k, v) => setValues((x) => ({ ...x, [k]: v }))}
             />
             <div className="management-actions">
@@ -726,7 +859,7 @@ export default function EntityManager({
               {detailKeys.map((k) => (
                 <div key={k}>
                   <dt>{k.replace(/_/g, " ")}</dt>
-                  <dd>{formatCell(selected[k])}</dd>
+                  <dd>{formatResolvedCell(k, selected[k])}</dd>
                 </div>
               ))}
             </dl>
@@ -778,6 +911,23 @@ export default function EntityManager({
           </p>
         )}
       </dialog>
+      {glTarget && (
+        <SubledgerJournalModal
+          target={glTarget}
+          accounts={accounts}
+          reportingCurrency={accountingConfig?.reportingCurrency || "USD"}
+          precision={accountingConfig?.precision ?? 2}
+          defaultFxSource={accountingConfig?.fxRateSource || "RBZ official daily interbank mid-rate"}
+          onClose={() => setGlTarget(null)}
+          onCreated={() => {
+            setGlBanner(
+              `Balanced draft GL journal prepared for ${glTarget.docNo}. Complete separate approval & execution to post to the Trial Balance, Balance Sheet, and Cash Flow.`,
+            );
+            setGlTarget(null);
+            router.refresh();
+          }}
+        />
+      )}
     </>
   );
 }

@@ -11,6 +11,8 @@ import {
   LockKeyhole,
   ArrowUpRight,
   Calendar,
+  ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 import type { DocumentBrand } from "@/lib/documents/brand";
 import {
@@ -21,6 +23,13 @@ import {
   shareViaEmail,
   shareViaWhatsApp,
 } from "@/lib/documents/export";
+import {
+  computeAccountingBooks,
+  formatFxBadge,
+  type AccountRow,
+  type JournalLineRow,
+  type JournalRow,
+} from "@/lib/accounting/engine";
 
 type Row = Record<string, any>;
 
@@ -119,17 +128,40 @@ export default function ReportsCentre({
     );
   }, [expenses, fromDate, toDate, currencyFilter]);
 
-  // Strict posted-only journals for accounting statements
-  const postedJournals = useMemo(() => {
-    const match = (r: Row) =>
-      currencyFilter === "ALL" || String(r.currency || "USD").toUpperCase() === currencyFilter;
-    return journals.filter(
-      (j) =>
-        j.status === "posted" &&
-        match(j) &&
-        inRange(j.entry_date || j.created_at, fromDate, toDate),
+  const repCur = (reportingCurrency || "USD").toUpperCase();
+
+  // Single-source-of-truth double-entry engine (guaranteed mathematically agreed with /finance/ledger, /balance-sheet & /cash-flow)
+  const filteredJournalsForEngine = useMemo(() => {
+    if (currencyFilter === "ALL") return journals as JournalRow[];
+    return (journals as JournalRow[]).filter(
+      (j) => String(j.currency || repCur).toUpperCase() === currencyFilter,
     );
-  }, [journals, fromDate, toDate, currencyFilter]);
+  }, [journals, currencyFilter, repCur]);
+
+  const books = useMemo(
+    () =>
+      computeAccountingBooks({
+        config: {
+          posting_enabled: postingEnabled,
+          reporting_currency: repCur,
+          currency_precision: 2,
+        },
+        accounts: accounts as AccountRow[],
+        journals: filteredJournalsForEngine,
+        lines: lines as JournalLineRow[],
+        fromDate,
+        toDate,
+      }),
+    [postingEnabled, repCur, accounts, filteredJournalsForEngine, lines, fromDate, toDate],
+  );
+
+  const postedJournals = useMemo(
+    () =>
+      filteredJournalsForEngine.filter(
+        (j) => j.status === "posted" && inRange(j.entry_date || j.created_at, fromDate, toDate),
+      ),
+    [filteredJournalsForEngine, fromDate, toDate],
+  );
   const postedJournalMap = useMemo(
     () => new Map(postedJournals.map((j) => [j.id, j])),
     [postedJournals],
@@ -140,34 +172,9 @@ export default function ReportsCentre({
   );
   const accountMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
 
-  // Trial balance computed strictly from posted journal lines
-  const trialBalance = useMemo(() => {
-    const agg = new Map<string, { dr: number; cr: number }>();
-    for (const l of postedLines) {
-      const cur = agg.get(l.account_id) || { dr: 0, cr: 0 };
-      cur.dr += Number(l.debit || 0);
-      cur.cr += Number(l.credit || 0);
-      agg.set(l.account_id, cur);
-    }
-    return accounts
-      .filter((a) => agg.has(a.id))
-      .map((a) => {
-        const { dr, cr } = agg.get(a.id)!;
-        const net = dr - cr;
-        return {
-          code: a.account_code,
-          name: a.account_name,
-          classification: a.classification,
-          debit: dr,
-          credit: cr,
-          netDebit: net > 0 ? net : 0,
-          netCredit: net < 0 ? Math.abs(net) : 0,
-        };
-      });
-  }, [accounts, postedLines]);
-
-  const tbTotalDr = trialBalance.reduce((s, r) => s + r.debit, 0);
-  const tbTotalCr = trialBalance.reduce((s, r) => s + r.credit, 0);
+  const trialBalance = books.trialBalance;
+  const tbTotalDr = books.tbTotalDebit;
+  const tbTotalCr = books.tbTotalCredit;
 
   const periodLabel =
     fromDate || toDate ? `${fromDate || "Start"} to ${toDate || "Today"}` : "All dates";
@@ -191,24 +198,21 @@ export default function ReportsCentre({
     manageHref?: string;
   };
 
-  const revRows = trialBalance.filter((r) => r.classification === "revenue");
-  const expRows = trialBalance.filter((r) => r.classification === "expense");
-  const totalRevenue = revRows.reduce((s, r) => s + (r.credit - r.debit), 0);
-  const totalLedgerExp = expRows.reduce((s, r) => s + (r.debit - r.credit), 0);
-  const netSurplus = totalRevenue - totalLedgerExp;
+  const revRows = books.revenueRows;
+  const expRows = books.expenseRows;
+  const totalRevenue = books.totalRevenue;
+  const totalLedgerExp = books.totalExpenses;
+  const netSurplus = books.netProfitPeriod;
 
-  const bsRows = trialBalance.filter((r) =>
-    ["asset", "liability", "equity"].includes(r.classification),
-  );
-  const totalAssets = bsRows
-    .filter((r) => r.classification === "asset")
-    .reduce((s, r) => s + (r.debit - r.credit), 0);
-  const totalLiabilities = bsRows
-    .filter((r) => r.classification === "liability")
-    .reduce((s, r) => s + (r.credit - r.debit), 0);
-  const totalEquity = bsRows
-    .filter((r) => r.classification === "equity")
-    .reduce((s, r) => s + (r.credit - r.debit), 0);
+  const bsRows = [
+    ...books.currentAssetRows,
+    ...books.nonCurrentAssetRows,
+    ...books.liabilityRows,
+    ...books.equityRows,
+  ];
+  const totalAssets = books.totalAssets;
+  const totalLiabilities = books.totalLiabilities;
+  const totalEquity = books.totalEquityWithEarnings;
 
   const reports: ReportDef[] = [
     {
@@ -308,11 +312,11 @@ export default function ReportsCentre({
       id: "trial-balance",
       group: "ledger",
       badge: "TRIAL BALANCE",
-      title: "Posted-Ledger Trial Balance",
-      description: "Computed exclusively from immutable POSTED journals. Draft and cancelled journals are excluded.",
-      countLabel: `${trialBalance.length} active accounts · ${postedJournals.length} posted journals`,
-      totalLabel: `Dr ${fmt(tbTotalDr)} / Cr ${fmt(tbTotalCr)}`,
-      headers: ["Code", "Account", "Class", "Total Debit", "Total Credit", "Net Debit", "Net Credit"],
+      title: `Posted-Ledger Trial Balance (${repCur})`,
+      description: `Cumulative as-of Trial Balance computed exclusively from immutable POSTED journals translated into ${repCur} under IAS 21.`,
+      countLabel: `${trialBalance.length} active accounts · ${books.postedJournalsCount} posted journals`,
+      totalLabel: `Dr ${fmt(tbTotalDr)} / Cr ${fmt(tbTotalCr)} ${repCur}`,
+      headers: ["Code", "Account", "Class", `Total Dr (${repCur})`, `Total Cr (${repCur})`, `Net Dr (${repCur})`, `Net Cr (${repCur})`],
       numericColumns: [3, 4, 5, 6],
       rows: trialBalance.map((r) => [
         r.code,
@@ -323,29 +327,31 @@ export default function ReportsCentre({
         Number(r.netDebit.toFixed(2)),
         Number(r.netCredit.toFixed(2)),
       ]),
-      totalsRow: ["", "TOTAL", "", fmt(tbTotalDr), fmt(tbTotalCr), "", ""],
+      totalsRow: ["", books.tbBalanced ? "TOTAL (BALANCED)" : "TOTAL (VARIANCE)", "", fmt(tbTotalDr), fmt(tbTotalCr), fmt(books.tbNetDebit), fmt(books.tbNetCredit)],
       isDraft: !postingEnabled,
-      disclaimer:
-        "Trial Balance reflects only journals with status = 'posted'. Verify currency consistency before aggregating multi-currency entries.",
-      manageHref: "/finance/accounting",
+      disclaimer: `All foreign-currency entries (e.g. ZWG) are stored with original amounts and translated half-up into ${repCur} at documented spot FX rates (IAS 21).`,
+      manageHref: "/finance/ledger",
     },
     {
       id: "general-ledger",
       group: "ledger",
       badge: "GENERAL LEDGER",
-      title: "Posted General Ledger Extract",
-      description: "Line-by-line extract of every immutable posted journal line with date, narration, and debit/credit.",
+      title: `Posted General Ledger Extract (${repCur})`,
+      description: "Line-by-line extract of every immutable posted journal line including original FX amount, spot rate, and source.",
       countLabel: `${postedLines.length} posted lines`,
       totalLabel: `${postedJournals.length} posted journals`,
-      headers: ["Date", "Journal No.", "Currency", "Account", "Narration / Memo", "Debit", "Credit"],
+      headers: ["Date", "Journal No.", "Tx Cur / FX", "Account", "Narration / Memo", `Dr (${repCur})`, `Cr (${repCur})`],
       numericColumns: [5, 6],
       rows: postedLines.map((l) => {
         const j = postedJournalMap.get(l.journal_id);
         const a = accountMap.get(l.account_id);
+        const fx = j ? formatFxBadge(j, repCur) : null;
+        const txAmt = Number(l.tx_debit || l.tx_credit || 0);
+        const curInfo = fx ? `${j?.currency} ${fmt(txAmt)} @ ${fx}` : repCur;
         return [
           j?.entry_date || "",
           j?.journal_no || "",
-          j?.currency || reportingCurrency || "",
+          curInfo,
           a ? `${a.account_code} · ${a.account_name}` : l.account_id,
           l.memo || j?.narration || "",
           Number(l.debit || 0),
@@ -353,17 +359,17 @@ export default function ReportsCentre({
         ];
       }),
       isDraft: !postingEnabled,
-      manageHref: "/finance/accounting",
+      manageHref: "/finance/ledger",
     },
     {
       id: "income-expense",
       group: "ledger",
       badge: "INCOME & EXPENSE",
-      title: "Income & Expense Statement",
-      description: "Summary of posted revenue accounts less posted expense accounts for the selected date range.",
+      title: `Income & Expense Statement (${repCur})`,
+      description: "Posted revenue less posted expense accounts for the selected period (ties directly into Balance Sheet equity).",
       countLabel: `${revRows.length + expRows.length} P&L accounts`,
-      totalLabel: `Net ${fmt(netSurplus)} ${reportingCurrency || ""}`.trim(),
-      headers: ["Code", "Account", "Class", "Debit", "Credit", "Net Contribution"],
+      totalLabel: `Net ${fmt(netSurplus)} ${repCur}`,
+      headers: ["Code", "Account", "Class", `Debit (${repCur})`, `Credit (${repCur})`, `Net Contribution (${repCur})`],
       numericColumns: [3, 4, 5],
       rows: [...revRows, ...expRows].map((r) => [
         r.code,
@@ -371,13 +377,11 @@ export default function ReportsCentre({
         r.classification,
         Number(r.debit.toFixed(2)),
         Number(r.credit.toFixed(2)),
-        Number(
-          (r.classification === "revenue" ? r.credit - r.debit : -(r.debit - r.credit)).toFixed(2),
-        ),
+        Number((r.classification === "revenue" ? r.normalBalance : -r.normalBalance).toFixed(2)),
       ]),
       totalsRow: [
         "",
-        "NET SURPLUS / (DEFICIT)",
+        "NET PROFIT / (LOSS)",
         "",
         fmt(totalLedgerExp),
         fmt(totalRevenue),
@@ -385,39 +389,71 @@ export default function ReportsCentre({
       ],
       isDraft: !postingEnabled,
       disclaimer:
-        "Preliminary statement computed from posted journal lines only. Confirm tax, accruals, and partner allocations with your accountant.",
-      manageHref: "/finance/accounting",
+        "Computed strictly from posted journal lines via the shared double-entry engine. Confirm year-end tax and partner profit-sharing allocations with your accountant.",
+      manageHref: "/finance/balance-sheet",
     },
     {
       id: "balance-sheet",
       group: "ledger",
       badge: "BALANCE SHEET",
-      title: "Balance Sheet Account Totals",
-      description: "Posted asset, liability, and partner equity balances (Assets = Liabilities + Equity + Net Surplus).",
+      title: `Statement of Financial Position (${repCur})`,
+      description: "Cumulative posted Assets = Liabilities + Equity + Cumulative Unclosed Earnings (contra accounts netted in-class).",
       countLabel: `${bsRows.length} balance-sheet accounts`,
-      totalLabel: `Assets ${fmt(totalAssets)} · L+E ${fmt(totalLiabilities + totalEquity + netSurplus)}`,
-      headers: ["Code", "Account", "Class", "Debit", "Credit", "Balance"],
+      totalLabel: `Assets ${fmt(totalAssets)} · L+E ${fmt(totalLiabilities + totalEquity)} ${repCur}`,
+      headers: ["Code", "Account", "Class", `Debit (${repCur})`, `Credit (${repCur})`, `Balance (${repCur})`],
       numericColumns: [3, 4, 5],
-      rows: bsRows.map((r) => [
-        r.code,
-        r.name,
-        r.classification,
-        Number(r.debit.toFixed(2)),
-        Number(r.credit.toFixed(2)),
-        Number(
-          (r.classification === "asset" ? r.debit - r.credit : r.credit - r.debit).toFixed(2),
-        ),
+      rows: [
+        ...bsRows.map((r) => [
+          r.code,
+          r.name,
+          r.classification,
+          Number(r.debit.toFixed(2)),
+          Number(r.credit.toFixed(2)),
+          Number(r.normalBalance.toFixed(2)),
+        ]),
+        ["—", "Cumulative Unclosed Net Profit / (Loss)", "equity", 0, 0, Number(books.cumulativeNetProfit.toFixed(2))],
+      ],
+      totalsRow: [
+        "",
+        books.equationBalanced ? "A = L + E (BALANCED)" : "VARIANCE",
+        "",
+        fmt(totalAssets),
+        fmt(totalLiabilities + totalEquity),
+        fmt(books.equationVariance),
+      ],
+      isDraft: !postingEnabled,
+      manageHref: "/finance/balance-sheet",
+    },
+    {
+      id: "cash-flow",
+      group: "ledger",
+      badge: "CASH FLOW (IAS 7)",
+      title: `Statement of Cash Flows (${repCur})`,
+      description: "Direct-method Operating, Investing & Financing cash flows, reconciled directly to Balance Sheet Cash & Bank.",
+      countLabel: `${books.cashFlowItems.length} cash movements`,
+      totalLabel: `Closing ${fmt(books.closingCashComputed)} ${repCur}`,
+      headers: ["Activity", "Date", "Journal", "Description", "Cash / Wallet", "Counterparty", `Net Flow (${repCur})`],
+      numericColumns: [6],
+      rows: books.cashFlowItems.map((x) => [
+        x.category.toUpperCase(),
+        x.entryDate,
+        x.journalNo,
+        x.description,
+        x.cashAccount,
+        x.counterparty,
+        Number(x.amount.toFixed(2)),
       ]),
       totalsRow: [
         "",
-        "ASSETS / (L + E incl. period net)",
         "",
-        fmt(totalAssets),
-        fmt(totalLiabilities + totalEquity + netSurplus),
-        fmt(totalAssets - (totalLiabilities + totalEquity + netSurplus)),
+        "",
+        `Opening ${fmt(books.openingCash)} + Net ${fmt(books.netCashChangePeriod)}`,
+        "",
+        books.cashFlowBalanced ? "CLOSING (= BS CASH)" : "VARIANCE",
+        fmt(books.closingCashComputed),
       ],
       isDraft: !postingEnabled,
-      manageHref: "/finance/accounting",
+      manageHref: "/finance/cash-flow",
     },
   ];
 
@@ -501,6 +537,29 @@ export default function ReportsCentre({
 
   return (
     <div style={{ display: "grid", gap: 18 }}>
+      {postingEnabled && (
+        <div
+          className={books.booksInAgreement ? "governance-success" : "error-note"}
+          style={{ display: "flex", gap: 11, alignItems: "flex-start" }}
+        >
+          {books.booksInAgreement ? (
+            <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          ) : (
+            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          )}
+          <span>
+            <strong>
+              {books.booksInAgreement
+                ? `All posted-ledger statements in agreement (${repCur}).`
+                : "Statement disagreement detected — inspect Trial Balance."}
+            </strong>{" "}
+            Dr {fmt(tbTotalDr)} = Cr {fmt(tbTotalCr)} · Assets {fmt(totalAssets)} = L+E{" "}
+            {fmt(totalLiabilities + totalEquity)} · Cash Flow closing{" "}
+            {fmt(books.closingCashComputed)} = BS Cash {fmt(books.totalCashBalance)} · All powered
+            by one shared double-entry engine.
+          </span>
+        </div>
+      )}
       {!postingEnabled && (
         <div className="info-note">
           <LockKeyhole size={18} />

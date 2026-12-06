@@ -14,7 +14,14 @@ function pickAllowedFields(fields: Field[], values: Record<string, unknown>): Re
   const clean: Record<string, unknown> = {};
   for (const field of fields) {
     if (Object.prototype.hasOwnProperty.call(values, field.key) && values[field.key] !== undefined) {
-      clean[field.key] = field.type === "checkbox" ? values[field.key] === true : values[field.key];
+      if (field.type === "checkbox") {
+        clean[field.key] = values[field.key] === true;
+      } else if (field.type === "account") {
+        const raw = typeof values[field.key] === "string" ? values[field.key] : "";
+        clean[field.key] = String(raw).trim() === "" ? null : String(raw).trim();
+      } else {
+        clean[field.key] = values[field.key];
+      }
     }
   }
   return clean;

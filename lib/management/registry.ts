@@ -1,7 +1,7 @@
 export type Field = {
   key: string;
   label: string;
-  type?: "text" | "email" | "url" | "number" | "date" | "textarea" | "select" | "checkbox";
+  type?: "text" | "email" | "url" | "number" | "date" | "textarea" | "select" | "checkbox" | "account";
   required?: boolean;
   options?: string[];
   min?: number;
@@ -178,7 +178,7 @@ export const modules: Record<string, ModuleDef> = {
   },
   invoices: {
     title: "Invoices",
-    description: "Maintain finance documents. Posted accounting journals use the separate accounting controls.",
+    description: "Issue numbered client invoices linked directly to your Chart of Accounts. Prepare balanced double-entry journals (with IAS 21 FX for ZWG) once sent, paid, or overdue.",
     table: "invoices",
     permission: "finance",
     create: true,
@@ -186,15 +186,28 @@ export const modules: Record<string, ModuleDef> = {
       text("invoice_no", "Invoice number", true),
       text("student_id", "Customer profile ID"),
       { key: "amount", label: "Amount", type: "number", min: 0 },
-      text("currency", "Currency", true),
+      text("currency", "Currency (e.g. USD, ZWG)", true),
       { key: "due_date", label: "Due date", type: "date" },
       status(["draft", "sent", "paid", "overdue", "cancelled"]),
+      {
+        key: "debit_account_id",
+        label: "Debit account (Chart of Accounts)",
+        type: "account",
+        help: "Typically 1018 · Accounts Receivables (or a bank/wallet for immediate cash invoice).",
+      },
+      {
+        key: "credit_account_id",
+        label: "Credit account (Chart of Accounts)",
+        type: "account",
+        help: "Typically earned Revenue (4000s) or Customer Advances / Unearned Revenue (2100) until earned.",
+      },
     ],
     columns: ["invoice_no", "amount", "currency", "status"],
+    detailColumns: ["debit_account_id", "credit_account_id", "journal_id"],
   },
   quotes: {
     title: "Quotes",
-    description: "Maintain quote records; no payment or revenue recognition is implied.",
+    description: "Non-posting service quotations. Quotes never affect the General Ledger until converted to an issued invoice or verified receipt.",
     table: "quotes",
     permission: "finance",
     create: true,
@@ -202,7 +215,7 @@ export const modules: Record<string, ModuleDef> = {
       text("quote_no", "Quote number", true),
       text("student_id", "Customer profile ID"),
       { key: "amount", label: "Amount", type: "number", min: 0 },
-      text("currency", "Currency", true),
+      text("currency", "Currency (e.g. USD, ZWG)", true),
       { key: "validity_until", label: "Valid until", type: "date" },
       status(["draft", "sent", "cancelled"]),
     ],
@@ -210,7 +223,7 @@ export const modules: Record<string, ModuleDef> = {
   },
   expenses: {
     title: "Expenses",
-    description: "Record expense evidence and review status.",
+    description: "Record operating expenses linked to your Chart of Accounts. Approved or paid expenses can prepare a linked GL journal with 1 click (including IAS 21 FX for ZWG).",
     table: "expenses",
     permission: "finance",
     create: true,
@@ -220,16 +233,29 @@ export const modules: Record<string, ModuleDef> = {
       text("category", "Category", true),
       textarea("description", "Description", true),
       { key: "amount", label: "Amount", type: "number", min: 0 },
-      text("currency", "Currency", true),
+      text("currency", "Currency (e.g. USD, ZWG)", true),
       text("paid_from", "Paid from"),
       status(["pending", "approved", "paid", "rejected"]),
+      {
+        key: "debit_account_id",
+        label: "Debit account (Expense / Asset)",
+        type: "account",
+        help: "Select the matching Expense account (5000s/6000s) or Computer/IT Equipment (1022) if capitalised.",
+      },
+      {
+        key: "credit_account_id",
+        label: "Credit account (Bank / Wallet / Payable)",
+        type: "account",
+        help: "Select the Cash/Bank/Wallet paid from (1010–1017) or Accounts Payable (2010) if unpaid.",
+      },
     ],
     columns: ["expense_no", "expense_date", "category", "amount", "currency", "status"],
+    detailColumns: ["debit_account_id", "credit_account_id", "journal_id"],
   },
   receipts: {
     title: "Receipts & manual verification",
     description:
-      "Record incoming manual payment references (EcoCash, InnBucks, OneMoney, bank transfer). Never store PINs, OTPs, passwords, or full card numbers. Marking Verified stamps your authenticated account.",
+      "Record incoming manual payment references (EcoCash, InnBucks, OneMoney, POSB, Petty Cash). Never store PINs, OTPs, passwords, or full card numbers. Verified receipts connect straight to your General Ledger.",
     table: "receipts",
     permission: "finance",
     create: true,
@@ -237,14 +263,26 @@ export const modules: Record<string, ModuleDef> = {
       text("receipt_no", "Receipt number", true),
       text("invoice_id", "Invoice ID (optional UUID)"),
       { key: "amount", label: "Amount", type: "number", min: 0 },
-      text("currency", "Currency", true),
+      text("currency", "Currency (e.g. USD, ZWG)", true),
       text("method", "Payment method (e.g. EcoCash, POSB, InnBucks)"),
       text("transaction_reference", "Transaction reference"),
       { key: "payment_date", label: "Payment date", type: "date" },
       status(["pending", "verified", "rejected", "cancelled"]),
+      {
+        key: "debit_account_id",
+        label: "Debit account (Cash / Bank / Wallet)",
+        type: "account",
+        help: "Select where funds landed (e.g. 1012 · POSB USD, 1014 · EcoCash USD, 1015 · EcoCash ZWG).",
+      },
+      {
+        key: "credit_account_id",
+        label: "Credit account (Receivable / Advance / Revenue)",
+        type: "account",
+        help: "Credit 1018 · Accounts Receivables (if settling an invoice) or Customer Advances (2100) for deposits.",
+      },
     ],
     columns: ["receipt_no", "amount", "currency", "method", "status"],
-    detailColumns: ["invoice_id", "transaction_reference", "payment_date", "verified_by", "verified_at"],
+    detailColumns: ["invoice_id", "transaction_reference", "payment_date", "verified_by", "verified_at", "debit_account_id", "credit_account_id", "journal_id"],
   },
 };
 

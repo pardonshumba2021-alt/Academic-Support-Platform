@@ -30,7 +30,7 @@ export default async function ManagementPage({
   module: string;
   page?: number;
 }) {
-  const { supabase } = await workspaceAccess([
+  const { supabase, profile } = await workspaceAccess([
     "owner",
     "admin",
     "finance",
@@ -220,6 +220,42 @@ export default async function ManagementPage({
     reviews = r.data || [];
   }
 
+  // Load Chart of Accounts, linked journals, and FX config for posting finance sub-ledgers
+  const isPostingSubledger = ["invoices", "receipts", "expenses"].includes(module);
+  const canReadAccounting = ["owner", "finance"].includes(profile.role);
+  let accounts: any[] = [];
+  let journals: any[] = [];
+  let accountingConfig: { reportingCurrency: string; precision: number; fxRateSource: string } | undefined;
+  if (isPostingSubledger && canReadAccounting) {
+    const [aRes, jRes, cRes] = await Promise.all([
+      supabase
+        .from("accounting_accounts")
+        .select("id,account_code,account_name,classification,is_reviewed,is_active")
+        .order("account_code"),
+      supabase
+        .from("accounting_journals")
+        .select("id,journal_no,status,currency,reporting_currency,entry_date")
+        .order("created_at", { ascending: false })
+        .limit(500),
+      supabase
+        .from("accounting_configuration")
+        .select("reporting_currency,currency_precision,fx_rate_source")
+        .eq("id", 1)
+        .maybeSingle(),
+    ]);
+    accounts = aRes.data || [];
+    journals = jRes.data || [];
+    if (cRes.data) {
+      accountingConfig = {
+        reportingCurrency: String(cRes.data.reporting_currency || "USD").toUpperCase(),
+        precision: Number(cRes.data.currency_precision ?? 2),
+        fxRateSource: String(cRes.data.fx_rate_source || "RBZ official daily interbank mid-rate")
+          .split(".")[0]
+          .trim(),
+      };
+    }
+  }
+
   return (
     <>
       <ModuleHeading section="MANAGEMENT" title={def.title} description={def.description} />
@@ -230,6 +266,9 @@ export default async function ManagementPage({
         approvals={approvals}
         reviews={reviews}
         brand={brand}
+        accounts={accounts}
+        journals={journals}
+        accountingConfig={accountingConfig}
       />
       <nav aria-label="Record pages" className="management-actions">
         {page > 1 && (

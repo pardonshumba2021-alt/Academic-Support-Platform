@@ -39,7 +39,7 @@ export default async function Page() {
     canReadAccounting
       ? supabase
           .from("accounting_configuration")
-          .select("posting_enabled,reporting_currency")
+          .select("posting_enabled,reporting_currency,currency_precision,accounting_basis")
           .eq("id", 1)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null } as any),
@@ -52,14 +52,16 @@ export default async function Page() {
     canReadAccounting
       ? supabase
           .from("accounting_journals")
-          .select("id,journal_no,entry_date,currency,narration,status,created_at")
+          .select(
+            "id,journal_no,entry_date,currency,reporting_currency,exchange_rate,fx_rate_quote,fx_rate_source,fx_rate_date,fx_rate_reference,source_entity,source_record_id,narration,status,reversal_of,prepared_by,approved_by,executed_by,created_at",
+          )
           .order("entry_date", { ascending: false })
           .limit(500)
       : Promise.resolve({ data: [], error: null } as any),
     canReadAccounting
       ? supabase
           .from("accounting_journal_lines")
-          .select("id,journal_id,account_id,debit,credit,memo")
+          .select("id,journal_id,account_id,debit,credit,tx_debit,tx_credit,memo")
           .limit(5000)
       : Promise.resolve({ data: [], error: null } as any),
   ]);

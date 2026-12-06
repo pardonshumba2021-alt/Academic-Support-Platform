@@ -1,8 +1,423 @@
 import Link from "next/link";
-import { ArrowUpRight, Receipt, Wallet, Landmark, BookOpenCheck, LockKeyhole, ShieldCheck, ArrowRight, FileText, ArrowLeftRight, ChartNoAxesCombined } from "lucide-react";
-export type InvoiceRecord={id:string;invoice_no:string;amount:number|string|null;currency:string|null;status:string;due_date:string|null;created_at:string};
-export default function FinanceOverview({invoices,error,preview=false}:{invoices:InvoiceRecord[];error?:string;preview?:boolean}){
- const url=(p:string)=>preview?`/design-preview?view=${p}`:p;
- const grouped=invoices.reduce<Record<string,{amount:number,count:number,missing:number}>>((acc,r)=>{const c=r.currency||"Unspecified";if(!acc[c])acc[c]={amount:0,count:0,missing:0};if(r.amount===null||!Number.isFinite(Number(r.amount)))acc[c].missing++;else acc[c].amount+=Number(r.amount);acc[c].count++;return acc},{});
- return <><div className="page-heading"><div><p className="eyebrow"><span className="short-rule"/> FINANCE CENTRE</p><h1>Good decisions start with clear books.</h1><p>A considered foundation for financial visibility. No invented balances or premature compliance claims.</p></div><div className="heading-actions"><Link className="exec-button ghost" href={url("/finance/invoices")}><Receipt/> Invoice register</Link></div></div><div className="info-note" style={{marginTop:0}}><ShieldCheck size={18}/><span><strong>Accountant review required.</strong> Chart of accounts, basis, currencies, tax treatment, posting rules, and report formats remain [PLACEHOLDER — ACCOUNTANT TO APPROVE]. All payment providers remain disabled.</span></div>{error&&<div className="error-note" role="alert">{error}</div>}<div className="stat-grid">{[{title:"Invoices loaded",value:error?"—":String(invoices.length).padStart(2,"0"),note:"Latest 100 · not a ledger balance",icon:Receipt},{title:"Receivables",value:"—",note:"Requires verified ledger & allocations",icon:Wallet},{title:"Cash & bank balances",value:"—",note:"Requires opening balances & reconciliation",icon:Landmark},{title:"Production reports",value:"Locked",note:"Accountant sign-off not recorded",icon:LockKeyhole}].map(x=><div className="stat-card" key={x.title}><div className="stat-top"><span>{x.title}</span><span className="stat-icon"><x.icon size={15}/></span></div><div className="stat-value" style={x.value==="Locked"?{fontSize:26,marginTop:12}:undefined}>{x.value}</div><div className="stat-bottom">{x.note}</div></div>)}</div><div className="overview-columns"><section className="panel"><div className="panel-header"><div><h2>Invoice document totals</h2><p>Nominal amounts from loaded invoice documents, separated by currency</p></div><span className="panel-tag gold">NOT REVENUE OR CASH</span></div><div className="panel-body">{Object.keys(grouped).length?<table className="exec-table"><thead><tr><th>CURRENCY</th><th>DOCUMENTS</th><th>FACE VALUE</th></tr></thead><tbody>{Object.entries(grouped).map(([currency,x])=><tr key={currency}><td><strong>{currency}</strong></td><td>{x.count}</td><td>{x.missing?"Incomplete amounts":x.amount.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>)}</tbody></table>:<div className="empty-state" style={{padding:"22px 10px"}}><Receipt size={25}/><h3>No invoice documents returned</h3><p>Document totals will appear here without adding unlike currencies or pretending they are verified revenue.</p></div>}<p className="quiet-note" style={{marginTop:20}}>No FX conversion is applied. Payments, credits, refunds, balances due, and recognised revenue are not inferred from invoice face values.</p></div></section><section className="panel"><div className="panel-header"><div><h2>The controls come first</h2><p>Foundations before financial reliance</p></div><BookOpenCheck size={18} color="#c5b486"/></div><div className="panel-body">{["Accountant-approved chart & accounting basis","Balanced posting & reversal workflow","Period locking and maker-checker","Reconciliation and restricted export logs"].map(t=><div className="readiness-row" key={t}><span><i/>{t}</span></div>)}<div className="ledger-equation"><span>Dr<small>DEBITS</small></span><span style={{fontSize:20,color:"#718a80"}}>=</span><span>Cr<small>CREDITS</small></span></div><Link className="text-link" href={url("/finance/ledger")}>Review ledger requirements <ArrowRight size={13}/></Link></div></section></div><div className="section-title-row"><div><h2>Finance activity map</h2><p>Your finance blueprint, organised into a single workspace.</p></div><span className="read-only-label"><LockKeyhole size={11}/> PROCESSING DISABLED</span></div><div className="module-grid" style={{marginBottom:26}}>{[{icon:FileText,title:"Quotes & invoices",text:"Numbered documents, approved pricing, validity, deposits, and balance rules.",href:"/finance/quotes"},{icon:Wallet,title:"Receipts & verification",text:"Manual references or approved hosted checkout. Never collect PINs, OTPs, or card details.",href:"/finance/receipts"},{icon:Landmark,title:"Expenses & payables",text:"Source evidence, expense categories, approvals, and settlement tracking.",href:"/finance/expenses"},{icon:ArrowLeftRight,title:"Reconciliation & refunds",text:"Statement matches, exceptions, reversals, and independent approvals.",href:"/finance/reconciliation"},{icon:BookOpenCheck,title:"Ledger & period controls",text:"Balanced double-entry journals, immutable history, reversals, and locked periods.",href:"/finance/ledger"},{icon:ChartNoAxesCombined,title:"Reports & financial position",text:"Ledger-derived cash flow, balance sheet, and restricted, audited exports.",href:"/finance/reports"}].map(c=><Link className="panel module-card" href={url(c.href)} key={c.title}><span className="module-card-icon"><c.icon size={20}/></span><h2>{c.title}</h2><p>{c.text}</p><span className="text-link">Review module <ArrowUpRight size={12}/></span></Link>)}</div></>;
+import {
+  ArrowUpRight,
+  Receipt,
+  Wallet,
+  Landmark,
+  BookOpenCheck,
+  LockKeyhole,
+  ShieldCheck,
+  ArrowRight,
+  FileText,
+  ArrowLeftRight,
+  ChartNoAxesCombined,
+  AlertTriangle,
+} from "lucide-react";
+import { fmtMoney } from "@/lib/accounting/engine";
+
+export type InvoiceRecord = {
+  id: string;
+  invoice_no: string;
+  amount: number | string | null;
+  currency: string | null;
+  status: string;
+  due_date: string | null;
+  created_at: string;
+};
+
+export type LiveFinanceSummary = {
+  postingEnabled: boolean;
+  accountingBasis: string;
+  reportingCurrency: string;
+  transactionCurrencies: string[];
+  precision: number;
+  activeAccountsCount: number;
+  totalAccountsCount: number;
+  missingClasses: string[];
+  postedJournalsCount: number;
+  pendingJournalsCount: number;
+  totalCashBalance: number;
+  totalReceivables: number;
+  totalCustomerAdvances: number;
+  totalAssets: number;
+  totalLiabilities: number;
+  totalEquityWithEarnings: number;
+  netProfitPeriod: number;
+  booksInAgreement: boolean;
+  unpostedSubledgerCount: number;
+  verifiedReceiptsCount: number;
+  totalExpensesCount: number;
+  verifiedConceptsCount: number;
+  totalConceptsCount: number;
+};
+
+export default function FinanceOverview({
+  invoices,
+  error,
+  preview = false,
+  liveSummary,
+}: {
+  invoices: InvoiceRecord[];
+  error?: string;
+  preview?: boolean;
+  liveSummary?: LiveFinanceSummary;
+}) {
+  const url = (p: string) => (preview ? `/design-preview?view=${p}` : p);
+  const grouped = invoices.reduce<
+    Record<string, { amount: number; count: number; missing: number }>
+  >((acc, r) => {
+    const c = r.currency || "Unspecified";
+    if (!acc[c]) acc[c] = { amount: 0, count: 0, missing: 0 };
+    if (r.amount === null || !Number.isFinite(Number(r.amount))) acc[c].missing++;
+    else acc[c].amount += Number(r.amount);
+    acc[c].count++;
+    return acc;
+  }, {});
+
+  const cur = liveSummary?.reportingCurrency || "USD";
+  const prec = liveSummary?.precision ?? 2;
+  const active = Boolean(liveSummary?.postingEnabled);
+
+  const statCards = liveSummary
+    ? [
+        {
+          title: "Cash & bank (posted GL)",
+          value: `${cur} ${fmtMoney(liveSummary.totalCashBalance, prec)}`,
+          note: `${liveSummary.postedJournalsCount} posted journal(s) · POSB, EcoCash, wallets & cash`,
+          icon: Landmark,
+        },
+        {
+          title: "Accounts receivable (GL)",
+          value: `${cur} ${fmtMoney(liveSummary.totalReceivables, prec)}`,
+          note: `Customer advances: ${cur} ${fmtMoney(liveSummary.totalCustomerAdvances, prec)}`,
+          icon: Wallet,
+        },
+        {
+          title: "Net profit / (loss)",
+          value: `${cur} ${fmtMoney(liveSummary.netProfitPeriod, prec)}`,
+          note: `Assets ${cur} ${fmtMoney(liveSummary.totalAssets, prec)} · L+E ${cur} ${fmtMoney(liveSummary.totalLiabilities + liveSummary.totalEquityWithEarnings, prec)}`,
+          icon: ChartNoAxesCombined,
+        },
+        {
+          title: "Invoices & sub-ledger",
+          value: error ? "—" : String(invoices.length).padStart(2, "0"),
+          note:
+            liveSummary.unpostedSubledgerCount > 0
+              ? `${liveSummary.unpostedSubledgerCount} eligible doc(s) awaiting GL journal`
+              : `${liveSummary.verifiedReceiptsCount} verified receipts · ${liveSummary.totalExpensesCount} expenses`,
+          icon: Receipt,
+        },
+      ]
+    : [
+        {
+          title: "Invoices loaded",
+          value: error ? "—" : String(invoices.length).padStart(2, "0"),
+          note: "Latest records · commercial register",
+          icon: Receipt,
+        },
+        {
+          title: "Receivables",
+          value: "—",
+          note: "Owner or finance role required for GL totals",
+          icon: Wallet,
+        },
+        {
+          title: "Cash & bank balances",
+          value: "—",
+          note: "Owner or finance role required for GL totals",
+          icon: Landmark,
+        },
+        {
+          title: "Accounting controls",
+          value: "Restricted",
+          note: "Database RLS protects ledger balances",
+          icon: LockKeyhole,
+        },
+      ];
+
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">
+            <span className="short-rule" /> FINANCE CENTRE
+          </p>
+          <h1>Good decisions start with clear, agreed books.</h1>
+          <p>
+            Single double-entry General Ledger powering your Trial Balance, Balance Sheet, Cash
+            Flow, Reconciliation, and multi-currency sub-ledgers.
+          </p>
+        </div>
+        <div className="heading-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link className="exec-button ghost" href={url("/finance/accounting")}>
+            <BookOpenCheck size={14} /> Accounting controls
+          </Link>
+          <Link className="exec-button primary" href={url("/finance/invoices")}>
+            <Receipt size={14} /> Invoice register
+          </Link>
+        </div>
+      </div>
+
+      {liveSummary ? (
+        <div
+          className={
+            active && liveSummary.booksInAgreement
+              ? "governance-success"
+              : !liveSummary.booksInAgreement
+                ? "error-note"
+                : "info-note"
+          }
+          style={{ display: "flex", gap: 11, alignItems: "flex-start", marginTop: 0, marginBottom: 18 }}
+        >
+          {liveSummary.booksInAgreement ? (
+            <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          ) : (
+            <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          )}
+          <div>
+            <strong>
+              {active
+                ? liveSummary.booksInAgreement
+                  ? `Double-entry ledger active & all books in agreement (${cur}).`
+                  : "Ledger variance detected — review Trial Balance immediately."
+                : "Accounting posting gate disabled."}
+            </strong>{" "}
+            Basis: <strong>{liveSummary.accountingBasis.toUpperCase()}</strong> · Currencies:{" "}
+            <strong>{liveSummary.transactionCurrencies.join(", ")}</strong> (IAS 21 spot FX →{" "}
+            {cur}) · <strong>{liveSummary.activeAccountsCount}</strong> active reviewed accounts ·{" "}
+            <strong>
+              {liveSummary.verifiedConceptsCount}/{liveSummary.totalConceptsCount}
+            </strong>{" "}
+            accounting concepts verified.
+            {liveSummary.missingClasses.length > 0 && (
+              <div style={{ marginTop: 4, fontSize: 11, color: "#d9c08e" }}>
+                Starter COA reminder: no active reviewed accounts yet in{" "}
+                <strong>{liveSummary.missingClasses.join(", ")}</strong>.{" "}
+                <Link
+                  href={url("/finance/accounting")}
+                  style={{ color: "#9dd8c6", textDecoration: "underline" }}
+                >
+                  Load starter partnership accounts →
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="info-note" style={{ marginTop: 0 }}>
+          <ShieldCheck size={18} />
+          <span>
+            <strong>Finance access overview.</strong> Commercial registers are accessible here;
+            live General Ledger totals and IAS 21 multi-currency posting are enforced by PostgreSQL
+            RLS for <code>owner</code> and <code>finance</code> accounts.
+          </span>
+        </div>
+      )}
+
+      {error && (
+        <div className="error-note" role="alert">
+          {error}
+        </div>
+      )}
+
+      <div className="stat-grid">
+        {statCards.map((x) => (
+          <div className="stat-card" key={x.title}>
+            <div className="stat-top">
+              <span>{x.title}</span>
+              <span className="stat-icon">
+                <x.icon size={15} />
+              </span>
+            </div>
+            <div className="stat-value" style={{ fontSize: 22, marginTop: 12 }}>
+              {x.value}
+            </div>
+            <div className="stat-bottom">{x.note}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="overview-columns">
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h2>Invoice document totals</h2>
+              <p>Nominal face values from invoice sub-ledger, separated by currency</p>
+            </div>
+            <span className="panel-tag gold">SUB-LEDGER REGISTER</span>
+          </div>
+          <div className="panel-body">
+            {Object.keys(grouped).length ? (
+              <table className="exec-table">
+                <thead>
+                  <tr>
+                    <th>CURRENCY</th>
+                    <th>DOCUMENTS</th>
+                    <th>FACE VALUE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(grouped).map(([currency, x]) => (
+                    <tr key={currency}>
+                      <td>
+                        <strong>{currency}</strong>
+                      </td>
+                      <td>{x.count}</td>
+                      <td>
+                        {x.missing
+                          ? "Incomplete amounts"
+                          : x.amount.toLocaleString("en-GB", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="empty-state" style={{ padding: "22px 10px" }}>
+                <Receipt size={25} />
+                <h3>No invoice documents recorded yet</h3>
+                <p>
+                  Create an invoice with Debit/Credit Chart of Accounts codes and use{" "}
+                  <strong>→ GL Journal</strong> to post directly to the ledger.
+                </p>
+              </div>
+            )}
+            <p className="quiet-note" style={{ marginTop: 20 }}>
+              Unlike currencies are never summed raw. Foreign-currency documents (such as ZWG) enter
+              the General Ledger translated to {cur} at your documented RBZ spot rate under IAS 21.
+            </p>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h2>Integrated control status</h2>
+              <p>Single-source-of-truth accounting foundation</p>
+            </div>
+            <BookOpenCheck size={18} color="#c5b486" />
+          </div>
+          <div className="panel-body">
+            {[
+              {
+                label: "Chart of Accounts wired to Invoices, Receipts & Expenses",
+                ok: (liveSummary?.activeAccountsCount ?? 0) >= 2,
+              },
+              {
+                label: "IAS 21 multi-currency spot FX & automatic rounding balance",
+                ok: active,
+              },
+              {
+                label: "3-way Segregation of Duties & reversal-only corrections",
+                ok: active,
+              },
+              {
+                label: "Dr = Cr · A = L + E · Cash Flow = Balance Sheet Cash",
+                ok: Boolean(liveSummary?.booksInAgreement),
+              },
+            ].map((t) => (
+              <div className="readiness-row" key={t.label}>
+                <span>
+                  <i style={t.ok ? { background: "#7fb8a0" } : undefined} />
+                  {t.label}
+                </span>
+              </div>
+            ))}
+            <div className="ledger-equation">
+              <span>
+                Dr<small>DEBITS</small>
+              </span>
+              <span style={{ fontSize: 20, color: "#718a80" }}>=</span>
+              <span>
+                Cr<small>CREDITS</small>
+              </span>
+            </div>
+            <Link className="text-link" href={url("/finance/ledger")}>
+              Open General Ledger &amp; Trial Balance <ArrowRight size={13} />
+            </Link>
+          </div>
+        </section>
+      </div>
+
+      <div className="section-title-row">
+        <div>
+          <h2>Finance activity map</h2>
+          <p>Every sub-ledger and financial statement connected to one Chart of Accounts.</p>
+        </div>
+        <span className="read-only-label">
+          {active ? "LEDGER LIVE · MANUAL PAYMENTS" : "POSTING GATE CLOSED"}
+        </span>
+      </div>
+      <div className="module-grid" style={{ marginBottom: 26 }}>
+        {[
+          {
+            icon: FileText,
+            title: "Quotes & invoices",
+            text: "Non-posting quotes and COA-linked invoices with 1-click GL journal preparation.",
+            href: "/finance/invoices",
+          },
+          {
+            icon: Wallet,
+            title: "Receipts & verification",
+            text: "Manual payment verification (EcoCash, InnBucks, OneMoney, POSB) linked straight to bank GL accounts.",
+            href: "/finance/receipts",
+          },
+          {
+            icon: Landmark,
+            title: "Expenses & payables",
+            text: "Operating bills coded to Expense/Asset & Cash/Payable accounts with full IAS 21 FX support.",
+            href: "/finance/expenses",
+          },
+          {
+            icon: ArrowLeftRight,
+            title: "Reconciliation & tie-out",
+            text: "Bank & mobile-wallet statement matching plus unposted sub-ledger clearance.",
+            href: "/finance/reconciliation",
+          },
+          {
+            icon: BookOpenCheck,
+            title: "General Ledger & Trial Balance",
+            text: "Chronological running account ledgers, Trial Balance, and 10 live accounting concept checks.",
+            href: "/finance/ledger",
+          },
+          {
+            icon: ChartNoAxesCombined,
+            title: "Balance Sheet & Cash Flow",
+            text: "Statement of Financial Position, Income Statement tie-in, and IAS 7 direct Cash Flows.",
+            href: "/finance/balance-sheet",
+          },
+          {
+            icon: ArrowRight,
+            title: "Cash Flow (IAS 7)",
+            text: "Operating, Investing & Financing movements reconciled directly to Balance Sheet cash.",
+            href: "/finance/cash-flow",
+          },
+          {
+            icon: PrinterIcon,
+            title: "Reports & exports",
+            text: "Branded PDF, CSV, Excel, Email & WhatsApp exports for every register and statement.",
+            href: "/finance/reports",
+          },
+        ].map((c) => (
+          <Link className="panel module-card" href={url(c.href)} key={c.title}>
+            <span className="module-card-icon">
+              <c.icon size={20} />
+            </span>
+            <h2>{c.title}</h2>
+            <p>{c.text}</p>
+            <span className="text-link">
+              Open module <ArrowUpRight size={12} />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function PrinterIcon({ size }: { size?: number }) {
+  return <FileText size={size} />;
 }
