@@ -213,8 +213,8 @@ export function AssistantChatPanel({
     <div
       className={
         isPage
-          ? "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden min-h-[560px] max-h-[75vh]"
-          : "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[75vh]"
+          ? "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden min-h-[460px] max-h-[75dvh]"
+          : "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[75dvh]"
       }
     >
       {/* Header */}

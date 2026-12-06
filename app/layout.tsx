@@ -1,8 +1,15 @@
 import { publicConfig } from "@/lib/management/public-config";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./workspace.css";
 import PublicChrome from "@/components/PublicChrome";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 const FALLBACK_URL = "https://academic-support-platform-5gfn.vercel.app";
 

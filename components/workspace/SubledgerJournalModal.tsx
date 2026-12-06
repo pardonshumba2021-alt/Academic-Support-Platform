@@ -131,51 +131,54 @@ export default function SubledgerJournalModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Prepare GL journal for ${target.docNo}`}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 70,
-        background: "#071018ee",
-        display: "grid",
-        placeItems: "center",
-        padding: 16,
+      className="workspace-modal-backdrop"
+      onClick={() => {
+        if (!busy) onClose();
       }}
-      onClick={onClose}
     >
       <form
-        className="panel"
+        className="panel workspace-modal-card"
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        style={{ width: "min(620px, 100%)", maxHeight: "90vh", overflow: "auto" }}
+        onInvalid={(e) => {
+          const targetEl = e.target;
+          if (
+            targetEl instanceof HTMLElement &&
+            e.currentTarget.querySelector(":invalid") === targetEl
+          ) {
+            targetEl.scrollIntoView({ block: "center", behavior: "smooth" });
+          }
+        }}
+        style={{ width: "min(620px, 100%)" }}
       >
-        <div className="panel-header">
-          <div>
-            <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="modal-header-sticky">
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 18 }}>
               <ArrowRightLeft size={16} /> Prepare Linked GL Journal · {target.docNo}
             </h2>
-            <p>
+            <p className="quiet-note" style={{ margin: 0 }}>
               Creates a balanced <strong>draft journal</strong> linked to this {target.entity}. It
               still follows your maker-checker Approve &amp; Execute workflow in Accounting Controls.
             </p>
           </div>
-          <button type="button" className="exec-button ghost" onClick={onClose} aria-label="Close">
-            <X size={14} />
+          <button
+            type="button"
+            className="icon-button"
+            disabled={busy}
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X size={18} />
           </button>
         </div>
 
-        <div className="panel-body" style={{ display: "grid", gap: 14 }}>
+        <div className="modal-scroll-body" style={{ display: "grid", gap: 14 }}>
           <p className="quiet-note" style={{ margin: 0 }}>
             <strong>Document amount:</strong> {txCur} {fmtMoney(target.amount, precision)}
             {needsFx && translated > 0 ? `  →  ${repCur} ${fmtMoney(translated, precision)}` : ""}
             <br />
             {hint}
           </p>
-
-          {error && (
-            <p className="error-note" role="alert" style={{ margin: 0 }}>
-              {error}
-            </p>
-          )}
 
           {activeReviewed.length < 2 && (
             <p className="error-note" style={{ margin: 0 }}>
@@ -316,8 +319,16 @@ export default function SubledgerJournalModal({
             </div>
           )}
 
-          <div className="governance-save-row" style={{ marginTop: 4 }}>
-            <button type="button" className="exec-button ghost" onClick={onClose}>
+        </div>
+
+        <div className="modal-footer-sticky">
+          {error && (
+            <p className="management-feedback is-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="modal-footer-row">
+            <button type="button" className="exec-button ghost" disabled={busy} onClick={onClose}>
               Cancel
             </button>
             <button

@@ -1241,89 +1241,123 @@ export default function AccountingWorkspace({
 
       {tab === "accounts" && owner && account && (
         <div
-          className="detail-dialog"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 60,
-            background: "#071018ee",
-            display: "grid",
-            placeItems: "center",
-            padding: 18,
+          role="dialog"
+          aria-modal="true"
+          aria-label={account.id ? "Edit account" : "Add account"}
+          className="workspace-modal-backdrop"
+          onClick={() => {
+            if (!busy) setAccount(null);
           }}
         >
           <form
-            className="panel"
+            className="panel workspace-modal-card"
             onSubmit={saveAccount}
-            style={{ width: "min(680px,100%)", maxHeight: "90vh", overflow: "auto" }}
+            onClick={(e) => e.stopPropagation()}
+            onInvalid={(e) => {
+              const target = e.target;
+              if (
+                target instanceof HTMLElement &&
+                e.currentTarget.querySelector(":invalid") === target
+              ) {
+                target.scrollIntoView({ block: "center", behavior: "smooth" });
+              }
+            }}
           >
-            <div className="panel-header">
-              <h2>{account.id ? "Edit account" : "Add account"}</h2>
-              <button type="button" className="exec-button ghost" onClick={() => setAccount(null)}>
+            <div className="modal-header-sticky">
+              <div>
+                <p className="eyebrow" style={{ marginBottom: 4 }}>CHART OF ACCOUNTS</p>
+                <h2>{account.id ? "Edit account" : "Add account"}</h2>
+              </div>
+              <button
+                type="button"
+                className="exec-button ghost"
+                disabled={busy}
+                onClick={() => setAccount(null)}
+              >
                 Close
               </button>
             </div>
-            <div className="panel-body governance-form-grid">
-              <Field label="Account code">
-                <Text
-                  value={account.account_code}
-                  onChange={(v) => setAccount({ ...account, account_code: v })}
-                />
-                <input type="hidden" name="account_code" value={account.account_code || ""} />
-              </Field>
-              <Field label="Account name">
-                <Text
-                  value={account.account_name}
-                  onChange={(v) => setAccount({ ...account, account_name: v })}
-                />
-                <input type="hidden" name="account_name" value={account.account_name || ""} />
-              </Field>
-              <Field label="Classification">
-                <select
-                  name="classification"
-                  value={account.classification || "asset"}
-                  onChange={(e) => setAccount({ ...account, classification: e.target.value })}
+            <div className="modal-scroll-body">
+              <div className="governance-form-grid">
+                <Field label="Account code">
+                  <Text
+                    value={account.account_code}
+                    onChange={(v) => setAccount({ ...account, account_code: v })}
+                  />
+                  <input type="hidden" name="account_code" value={account.account_code || ""} />
+                </Field>
+                <Field label="Account name">
+                  <Text
+                    value={account.account_name}
+                    onChange={(v) => setAccount({ ...account, account_name: v })}
+                  />
+                  <input type="hidden" name="account_name" value={account.account_name || ""} />
+                </Field>
+                <Field label="Classification">
+                  <select
+                    name="classification"
+                    value={account.classification || "asset"}
+                    onChange={(e) => setAccount({ ...account, classification: e.target.value })}
+                  >
+                    {["asset", "liability", "equity", "revenue", "expense"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Intended use" wide>
+                  <Area
+                    value={account.intended_use}
+                    onChange={(v) => setAccount({ ...account, intended_use: v })}
+                  />
+                  <input type="hidden" name="intended_use" value={account.intended_use || ""} />
+                </Field>
+                <Field label="Review note" wide>
+                  <Area
+                    value={account.review_note}
+                    onChange={(v) => setAccount({ ...account, review_note: v })}
+                  />
+                  <input type="hidden" name="review_note" value={account.review_note || ""} />
+                </Field>
+                <label className="governance-field">
+                  <span>Reviewed by appropriate reviewer</span>
+                  <span className="management-check">
+                    <input
+                      type="checkbox"
+                      name="is_reviewed"
+                      checked={!!account.is_reviewed}
+                      onChange={(e) => setAccount({ ...account, is_reviewed: e.target.checked })}
+                    />{" "}
+                    Reviewed
+                  </span>
+                </label>
+                <label className="governance-field">
+                  <span>Active for posting</span>
+                  <span className="management-check">
+                    <input
+                      type="checkbox"
+                      name="is_active"
+                      checked={!!account.is_active}
+                      onChange={(e) => setAccount({ ...account, is_active: e.target.checked })}
+                    />{" "}
+                    Active
+                  </span>
+                </label>
+              </div>
+            </div>
+            <div className="modal-footer-sticky">
+              <div className="modal-footer-row">
+                <button
+                  type="button"
+                  className="exec-button ghost"
+                  disabled={busy}
+                  onClick={() => setAccount(null)}
                 >
-                  {["asset", "liability", "equity", "revenue", "expense"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Intended use" wide>
-                <Area
-                  value={account.intended_use}
-                  onChange={(v) => setAccount({ ...account, intended_use: v })}
-                />
-                <input type="hidden" name="intended_use" value={account.intended_use || ""} />
-              </Field>
-              <Field label="Review note" wide>
-                <Area
-                  value={account.review_note}
-                  onChange={(v) => setAccount({ ...account, review_note: v })}
-                />
-                <input type="hidden" name="review_note" value={account.review_note || ""} />
-              </Field>
-              <label className="governance-field">
-                <span>Reviewed by appropriate reviewer</span>
-                <input
-                  type="checkbox"
-                  name="is_reviewed"
-                  checked={!!account.is_reviewed}
-                  onChange={(e) => setAccount({ ...account, is_reviewed: e.target.checked })}
-                />
-              </label>
-              <label className="governance-field">
-                <span>Active for posting</span>
-                <input
-                  type="checkbox"
-                  name="is_active"
-                  checked={!!account.is_active}
-                  onChange={(e) => setAccount({ ...account, is_active: e.target.checked })}
-                />
-              </label>
-              <button className="exec-button primary" disabled={busy}>
-                <Save size={14} /> Save account
-              </button>
+                  Cancel
+                </button>
+                <button type="submit" className="exec-button primary" disabled={busy}>
+                  <Save size={14} /> {busy ? "Saving…" : "Save account"}
+                </button>
+              </div>
             </div>
           </form>
         </div>

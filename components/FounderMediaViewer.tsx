@@ -254,7 +254,7 @@ export default function FounderMediaViewer({ founder }: { founder: FounderContac
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl max-h-[90vh] flex flex-col items-center gap-3"
+            className="relative max-w-4xl max-h-[90dvh] flex flex-col items-center gap-3"
           >
             <button
               type="button"
@@ -268,7 +268,7 @@ export default function FounderMediaViewer({ founder }: { founder: FounderContac
             <img
               src={gallery[lightboxIdx].url}
               alt={gallery[lightboxIdx].caption || `${founder.name} photo`}
-              className="max-h-[75vh] max-w-full rounded-xl object-contain shadow-2xl"
+              className="max-h-[75dvh] max-w-full rounded-xl object-contain shadow-2xl"
             />
             {gallery[lightboxIdx].caption && (
               <p className="text-sm text-white/90 text-center max-w-xl">

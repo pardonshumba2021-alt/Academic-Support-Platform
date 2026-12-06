@@ -136,6 +136,8 @@ export default function EntityManager({
   const [glTarget, setGlTarget] = useState<SubledgerTarget | null>(null);
   const [glBanner, setGlBanner] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  const dialogBody = useRef<HTMLDivElement>(null);
+  const formId = `entity-form-${entity}`;
   const router = useRouter();
 
   function formatResolvedCell(key: string, value: unknown): string {
@@ -495,6 +497,7 @@ export default function EntityManager({
     setIsError(false);
     setReason("");
     dialog.current?.showModal();
+    if (dialogBody.current) dialogBody.current.scrollTop = 0;
   }
 
   async function submit(e: React.FormEvent) {
@@ -763,13 +766,22 @@ export default function EntityManager({
         ref={dialog}
         className="detail-dialog management-dialog"
         aria-label={`${!editable ? "View" : selected ? "Edit" : "Create"} ${def.title}`}
+        onClick={(e) => {
+          if (e.target === dialog.current && !busy) dialog.current?.close();
+        }}
       >
-        <div className="detail-header">
-          <div>
-            <p className="eyebrow">{editable ? "SAVED DATABASE EDITOR" : "READ-ONLY RECORD"}</p>
+        <div className="modal-header-sticky">
+          <div style={{ minWidth: 0 }}>
+            <p className="eyebrow" style={{ marginBottom: 4 }}>
+              {editable ? "SAVED DATABASE EDITOR" : "READ-ONLY RECORD"}
+            </p>
             <h2>{!editable ? "Record details" : selected ? "Edit record" : "Create record"}</h2>
-            <p className="quiet-note">{def.description}</p>
-            {selected && <span className="badge blue">Revision {selected.workspace_revision}</span>}
+            <p className="quiet-note" style={{ margin: 0 }}>{def.description}</p>
+            {selected && (
+              <span className="badge blue" style={{ marginTop: 6 }}>
+                Revision {selected.workspace_revision}
+              </span>
+            )}
           </div>
           <button
             className="icon-button"
@@ -782,134 +794,161 @@ export default function EntityManager({
           </button>
         </div>
 
-        {selected && (
-          <div
-            style={{
-              display: "flex",
-              gap: 7,
-              flexWrap: "wrap",
-              padding: "10px 0 14px",
-              marginBottom: 12,
-              borderBottom: "1px solid var(--stroke)",
-            }}
-          >
-            <button
-              type="button"
-              className="exec-button ghost"
-              onClick={() => openPrintableDocument(buildRecordPrintable(selected))}
-            >
-              <Printer size={13} /> Print / Save PDF
-            </button>
-            <button
-              type="button"
-              className="exec-button ghost"
-              onClick={() => exportSingleSpreadsheet(selected, "csv")}
-            >
-              <Download size={13} /> CSV
-            </button>
-            <button
-              type="button"
-              className="exec-button ghost"
-              onClick={() => exportSingleSpreadsheet(selected, "excel")}
-            >
-              <FileSpreadsheet size={13} /> Excel
-            </button>
-            <button
-              type="button"
-              className="exec-button ghost"
-              onClick={() => {
-                const s = buildRecordShare(selected);
-                shareViaEmail(s.subject, s.body, s.recipient);
+        <div ref={dialogBody} className="modal-scroll-body">
+          {selected && (
+            <div
+              style={{
+                display: "flex",
+                gap: 7,
+                flexWrap: "wrap",
+                padding: "0 0 14px",
+                marginBottom: 14,
+                borderBottom: "1px solid var(--stroke)",
               }}
             >
-              <Mail size={13} /> Share Email
-            </button>
-            <button
-              type="button"
-              className="exec-button ghost"
-              onClick={() => {
-                const s = buildRecordShare(selected);
-                shareViaWhatsApp(s.body);
-              }}
-            >
-              <MessageCircle size={13} /> Share WhatsApp
-            </button>
-          </div>
-        )}
-
-        {editable ? (
-          <form onSubmit={submit}>
-            <Fields
-              fields={def.fields}
-              values={values}
-              disabled={busy}
-              accounts={accounts}
-              onChange={(k, v) => setValues((x) => ({ ...x, [k]: v }))}
-            />
-            <div className="management-actions">
-              <button className="exec-button primary" disabled={busy}>
-                <Save size={14} />
-                {busy ? "Saving…" : "Save record"}
-              </button>
-            </div>
-          </form>
-        ) : (
-          selected && (
-            <dl className="management-readonly-grid">
-              {detailKeys.map((k) => (
-                <div key={k}>
-                  <dt>{k.replace(/_/g, " ")}</dt>
-                  <dd>{formatResolvedCell(k, selected[k])}</dd>
-                </div>
-              ))}
-            </dl>
-          )
-        )}
-        {entity === "decisions" && selected && (
-          <section className="management-approval">
-            <h3>Your approval for revision {selected.workspace_revision}</h3>
-            <p className="quiet-note">
-              You can record only your own decision. Editing the proposal starts a new approval
-              revision. External-review categories also require linked, recorded evidence.
-            </p>
-            <label>
-              Reason
-              <textarea
-                className="workspace-input"
-                rows={3}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <div className="management-actions">
               <button
                 type="button"
-                className="exec-button primary"
-                disabled={busy || reason.trim().length < 3}
-                onClick={() => approve("approve")}
+                className="exec-button ghost"
+                onClick={() => openPrintableDocument(buildRecordPrintable(selected))}
               >
-                <Check size={14} />
-                Approve this revision
+                <Printer size={13} /> Print / Save PDF
               </button>
               <button
                 type="button"
                 className="exec-button ghost"
-                disabled={busy || reason.trim().length < 3}
-                onClick={() => approve("reject")}
+                onClick={() => exportSingleSpreadsheet(selected, "csv")}
               >
-                Request changes
+                <Download size={13} /> CSV
+              </button>
+              <button
+                type="button"
+                className="exec-button ghost"
+                onClick={() => exportSingleSpreadsheet(selected, "excel")}
+              >
+                <FileSpreadsheet size={13} /> Excel
+              </button>
+              <button
+                type="button"
+                className="exec-button ghost"
+                onClick={() => {
+                  const s = buildRecordShare(selected);
+                  shareViaEmail(s.subject, s.body, s.recipient);
+                }}
+              >
+                <Mail size={13} /> Share Email
+              </button>
+              <button
+                type="button"
+                className="exec-button ghost"
+                onClick={() => {
+                  const s = buildRecordShare(selected);
+                  shareViaWhatsApp(s.body);
+                }}
+              >
+                <MessageCircle size={13} /> Share WhatsApp
               </button>
             </div>
-          </section>
-        )}
-        {feedback && (
-          <p
-            className={`management-feedback${isError ? " is-error" : ""}`}
-            role={isError ? "alert" : "status"}
-          >
-            {feedback}
-          </p>
-        )}
+          )}
+
+          {editable ? (
+            <form
+              id={formId}
+              onSubmit={submit}
+              onInvalid={(e) => {
+                const target = e.target;
+                if (
+                  target instanceof HTMLElement &&
+                  e.currentTarget.querySelector(":invalid") === target
+                ) {
+                  target.scrollIntoView({ block: "center", behavior: "smooth" });
+                }
+              }}
+            >
+              <Fields
+                fields={def.fields}
+                values={values}
+                disabled={busy}
+                accounts={accounts}
+                onChange={(k, v) => setValues((x) => ({ ...x, [k]: v }))}
+              />
+            </form>
+          ) : (
+            selected && (
+              <dl className="management-readonly-grid">
+                {detailKeys.map((k) => (
+                  <div key={k}>
+                    <dt>{k.replace(/_/g, " ")}</dt>
+                    <dd>{formatResolvedCell(k, selected[k])}</dd>
+                  </div>
+                ))}
+              </dl>
+            )
+          )}
+          {entity === "decisions" && selected && (
+            <section className="management-approval">
+              <h3>Your approval for revision {selected.workspace_revision}</h3>
+              <p className="quiet-note">
+                You can record only your own decision. Editing the proposal starts a new approval
+                revision. External-review categories also require linked, recorded evidence.
+              </p>
+              <label>
+                Reason
+                <textarea
+                  className="workspace-input"
+                  rows={3}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+              <div className="management-actions">
+                <button
+                  type="button"
+                  className="exec-button primary"
+                  disabled={busy || reason.trim().length < 3}
+                  onClick={() => approve("approve")}
+                >
+                  <Check size={14} />
+                  Approve this revision
+                </button>
+                <button
+                  type="button"
+                  className="exec-button ghost"
+                  disabled={busy || reason.trim().length < 3}
+                  onClick={() => approve("reject")}
+                >
+                  Request changes
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="modal-footer-sticky">
+          {feedback && (
+            <p
+              className={`management-feedback${isError ? " is-error" : ""}`}
+              role={isError ? "alert" : "status"}
+            >
+              {feedback}
+            </p>
+          )}
+          <div className="modal-footer-row">
+            <button
+              type="button"
+              className="exec-button ghost"
+              disabled={busy}
+              onClick={() => dialog.current?.close()}
+            >
+              {editable ? "Cancel" : "Close"}
+            </button>
+            {editable && (
+              <button type="submit" form={formId} className="exec-button primary" disabled={busy}>
+                <Save size={14} />
+                {busy ? "Saving…" : "Save record"}
+              </button>
+            )}
+          </div>
+        </div>
       </dialog>
       {glTarget && (
         <SubledgerJournalModal
