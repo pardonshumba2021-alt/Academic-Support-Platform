@@ -82,3 +82,85 @@ body:has(dialog[open]),body:has(.workspace-modal-backdrop){overflow:hidden}
 .management-readonly-grid dd{margin:0;font-size:13px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
 @media(max-width:760px){.governance-form-grid,.management-fields,.management-readonly-grid{grid-template-columns:1fr;gap:12px}.governance-field-wide,.management-field.wide{grid-column:1}.management-person{grid-template-columns:1fr;align-items:stretch}.detail-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}.detail-dialog:not(.management-dialog) .detail-header{padding:16px 0 12px}.command-head input{font-size:16px}.detail-dialog.management-dialog,.management-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:0;border-radius:10px}.workspace-modal-backdrop{padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(10px + env(safe-area-inset-bottom,0px))}.workspace-modal-card{border-radius:10px}.modal-header-sticky{padding:14px 15px 12px}.modal-header-sticky h2{font-size:19px}.modal-header-sticky .quiet-note{font-size:10px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.modal-scroll-body{padding:14px 15px 22px}.modal-footer-sticky{padding:10px 15px calc(12px + env(safe-area-inset-bottom,0px))}.modal-footer-row .exec-button.primary{flex:1 1 160px;min-height:44px;font-size:13px!important}.modal-footer-row .exec-button.ghost{min-height:44px;font-size:12px!important}.management-dialog input,.management-dialog select,.management-dialog textarea,.workspace-modal-card input,.workspace-modal-card select,.workspace-modal-card textarea{font-size:16px}.exec-content{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}.exec-footer{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}.governance-save-row,.management-actions{gap:10px}.governance-save-row .exec-button.primary,.management-actions .exec-button.primary{min-height:42px}}
 @media(max-width:520px){.governance-save-row .exec-button.primary,.management-actions .exec-button.primary{width:100%}}
+
+/* Mobile & PWA safe-area insets (iPhone notch / Dynamic Island / active call pill & Android edge-to-edge) */
+.exec-skip:focus{top:calc(10px + env(safe-area-inset-top,0px));top:calc(10px + var(--asp-safe-top,0px))}
+.exec-sidebar{padding:calc(29px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));padding:calc(29px + var(--asp-safe-top,0px)) 18px calc(20px + var(--asp-safe-bottom,0px)) max(18px,var(--asp-safe-left,0px))}
+.exec-topbar{height:auto;min-height:calc(74px + env(safe-area-inset-top,0px));min-height:calc(74px + var(--asp-safe-top,0px));padding:calc(14px + env(safe-area-inset-top,0px)) max(38px,env(safe-area-inset-right,0px)) 14px max(38px,env(safe-area-inset-left,0px));padding:calc(14px + var(--asp-safe-top,0px)) max(38px,var(--asp-safe-right,0px)) 14px max(38px,var(--asp-safe-left,0px));background:#0e1620e0;-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px)}
+.breadcrumb{min-width:0;flex:1 1 auto;overflow:hidden}
+.breadcrumb strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-actions{flex-shrink:0}
+.workspace-back-btn{padding:6px 10px;min-height:34px;font-size:12px!important;margin-right:4px;flex-shrink:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.account-menu{width:min(250px,calc(100vw - 24px))}
+
+/* Notification bell button */
+.asp-notif-wrap{position:relative;flex-shrink:0}
+.asp-notif-btn{position:relative;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:1px solid #35475b;border-radius:9px;background:#131e2b;color:#c3d0dd;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s,color .15s,transform .1s}
+.asp-notif-btn:hover{background:#1b2a3b;border-color:#4b637c;color:#edf1f5}
+.asp-notif-btn:active{transform:scale(.95)}
+.asp-notif-btn.has-unread{color:var(--gold);border-color:#8a754499;background:#1f211c}
+.asp-notif-btn.is-open{border-color:var(--mint);color:var(--mint);background:#15282c}
+.asp-notif-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:999px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;line-height:1;display:grid;place-items:center;padding:0 4px;border:1.5px solid #0e1620;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+
+/* Portaled notification panel (escapes .exec-topbar backdrop-filter containing block) */
+.asp-notif-scrim{position:fixed;inset:0;z-index:88;background:transparent;touch-action:none}
+.asp-notif-scrim.is-mobile{background:rgba(3,8,16,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.asp-notif-panel{--stroke:#263241;--ink:#edf1f5;--muted:#a1aebe;--dim:#7f90a3;--mint:#8dd5c3;--gold:#d5bb83;position:fixed;z-index:90;width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;background:#141f2c;color:var(--ink);border:1px solid #3c4f63;border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.72);overflow:hidden;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color-scheme:dark;box-sizing:border-box}
+.asp-notif-panel *{box-sizing:border-box}
+.asp-notif-panel :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.asp-notif-panel.is-mobile{left:max(12px,env(safe-area-inset-left,0px));left:max(12px,var(--asp-safe-left,0px));right:max(12px,env(safe-area-inset-right,0px));right:max(12px,var(--asp-safe-right,0px));width:auto;border-radius:14px}
+.asp-notif-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px 11px 15px;border-bottom:1px solid var(--stroke);background:#101924;flex-shrink:0}
+.asp-notif-title{font-size:13.5px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:7px;min-width:0}
+.asp-notif-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;color:#e5cb94;background:#b9a7681f;border:1px solid #8a754466;white-space:nowrap}
+.asp-notif-head-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.asp-notif-mark-all{background:#8dd5c314;border:1px solid #8dd5c340;color:var(--mint);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:7px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.asp-notif-mark-all:hover{background:#8dd5c324}
+.asp-notif-close{width:38px;height:38px;min-width:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;background:#182433;border:1px solid var(--stroke);border-radius:8px;color:var(--muted);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.asp-notif-close:hover{background:#223246;color:var(--ink)}
+.asp-notif-list{overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.asp-notif-empty{padding:26px 18px;text-align:center;margin:0;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.asp-notif-item{padding:13px 15px;border-bottom:1px solid var(--stroke);border-left:3px solid transparent}
+.asp-notif-item:last-child{border-bottom:0}
+.asp-notif-item.is-unread{background:#8dd5c310;border-left-color:var(--mint)}
+.asp-notif-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.asp-notif-item-top strong{font-size:13px;font-weight:600;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+.asp-notif-read-btn{background:#8dd5c314;border:1px solid #8dd5c338;border-radius:5px;color:var(--mint);font:inherit;font-size:11px;font-weight:600;padding:4px 9px;min-height:28px;cursor:pointer;flex-shrink:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.asp-notif-read-btn:hover{background:#8dd5c328}
+.asp-notif-item-body{font-size:12px;color:var(--muted);margin:5px 0 8px;line-height:1.5;overflow-wrap:anywhere}
+.asp-notif-item-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+.asp-notif-open-link{font-size:12px;font-weight:600;color:var(--mint);text-decoration:none;display:inline-flex;align-items:center;gap:3px;min-height:30px;padding:0 6px;border-radius:5px;touch-action:manipulation}
+.asp-notif-open-link:hover{background:#8dd5c316}
+.asp-notif-foot{padding:10px 12px;border-top:1px solid var(--stroke);background:#101924;flex-shrink:0}
+.asp-notif-hub-link{width:100%;min-height:44px;padding:10px 14px;border-radius:8px;background:#1a2b36;border:1px solid #3c655c;color:var(--mint);text-decoration:none;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.asp-notif-hub-link:hover{background:#213745;border-color:var(--mint)}
+
+@media(max-width:1200px){.exec-topbar{padding-left:max(25px,env(safe-area-inset-left,0px));padding-right:max(25px,env(safe-area-inset-right,0px));padding-left:max(25px,var(--asp-safe-left,0px));padding-right:max(25px,var(--asp-safe-right,0px))}}
+@media(max-width:1000px){.exec-topbar{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px));padding-left:max(22px,var(--asp-safe-left,0px));padding-right:max(22px,var(--asp-safe-right,0px))}}
+@media(max-width:760px){
+  .exec-topbar{height:auto;min-height:calc(64px + env(safe-area-inset-top,0px));min-height:calc(64px + var(--asp-safe-top,0px));padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));padding:calc(10px + var(--asp-safe-top,0px)) max(14px,var(--asp-safe-right,0px)) 10px max(14px,var(--asp-safe-left,0px));gap:10px}
+  .exec-sidebar{padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));padding:calc(18px + var(--asp-safe-top,0px)) 18px calc(24px + var(--asp-safe-bottom,0px)) max(18px,var(--asp-safe-left,0px))}
+  .exec-sidebar>.mobile-close{top:calc(12px + env(safe-area-inset-top,0px));top:calc(12px + var(--asp-safe-top,0px));right:10px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;align-items:center;justify-content:center;border-radius:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .exec-sidebar .exec-brand{padding-right:46px}
+  .breadcrumb{gap:6px;font-size:13px}
+  .topbar-actions{gap:6px}
+  .mobile-toggle{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin-left:-6px;border-radius:9px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .workspace-search{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;justify-content:center;border-radius:9px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .workspace-search svg{width:19px;height:19px}
+  .asp-notif-btn{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:10px}
+  .asp-notif-icon{width:20px;height:20px}
+  .asp-notif-badge{top:2px;right:2px;min-width:17px;height:17px;font-size:9.5px}
+  .profile-button{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;justify-content:center;border-radius:999px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .profile-button .avatar{width:34px;height:34px;font-size:11px}
+  .account-menu{top:50px}
+  .exec-content{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-left:max(18px,var(--asp-safe-left,0px));padding-right:max(18px,var(--asp-safe-right,0px));padding-bottom:calc(44px + env(safe-area-inset-bottom,0px));padding-bottom:calc(44px + var(--asp-safe-bottom,0px))}
+  .exec-footer{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-left:max(18px,var(--asp-safe-left,0px));padding-right:max(18px,var(--asp-safe-right,0px));padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));padding-bottom:calc(22px + var(--asp-safe-bottom,0px))}
+  .asp-notif-close{width:40px;height:40px;min-width:40px;min-height:40px}
+  .asp-notif-mark-all{min-height:40px;padding:0 11px;font-size:12px}
+  .asp-notif-read-btn{min-height:32px;padding:4px 10px}
+  .asp-notif-open-link{min-height:34px;padding:0 8px}
+}
+@media(max-width:520px){
+  .workspace-back-btn{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;margin-right:2px;border-radius:8px}
+  .workspace-back-btn span{display:none}
+}
+@media print{.asp-notif-scrim,.asp-notif-panel{display:none!important}}

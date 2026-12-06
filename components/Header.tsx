@@ -40,8 +40,8 @@ export default function Header({
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="bg-navy-dark text-xs">
-        <div className="mx-auto max-w-7xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-navy-dark text-xs asp-safe-top">
+        <div className="mx-auto max-w-7xl asp-safe-x py-1.5 flex flex-wrap items-center justify-between gap-2">
           <p className="text-white/70">{business?.target_markets || "Learning support worldwide"}</p>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <span className="hidden md:inline text-white/80">
@@ -83,7 +83,7 @@ export default function Header({
           </div>
         </div>
       </div>
-      <div className="mx-auto max-w-7xl px-4 flex items-center justify-between h-16">
+      <div className="mx-auto max-w-7xl asp-safe-x flex items-center justify-between h-16">
         <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -158,7 +158,8 @@ export default function Header({
         </nav>
         <button
           type="button"
-          className="lg:hidden p-2"
+          className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md hover:bg-white/10"
+          style={{ touchAction: "manipulation" }}
           onClick={() => setOpen(!open)}
           aria-label="Toggle menu"
           aria-expanded={open}
@@ -175,7 +176,7 @@ export default function Header({
         </div>
       )}
       {open && (
-        <nav className="lg:hidden bg-navy-light px-4 pb-4 flex flex-col gap-3" aria-label="Mobile">
+        <nav className="lg:hidden bg-navy-light asp-safe-x asp-safe-bottom flex flex-col gap-3" aria-label="Mobile">
           {links.map((l) => (
             <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>
               {l.label}

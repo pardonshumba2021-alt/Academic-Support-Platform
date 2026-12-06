@@ -42,7 +42,12 @@ export default function WhatsAppButton({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 bg-[#25D366] text-white pl-3 pr-4 py-3 rounded-full shadow-xl font-bold text-sm hover:bg-[#1eb85a]"
+        className="fixed z-50 flex items-center gap-2 bg-[#25D366] text-white pl-3 pr-4 py-3 rounded-full shadow-xl font-bold text-sm hover:bg-[#1eb85a]"
+        style={{
+          bottom: "calc(1rem + var(--asp-safe-bottom, 0px))",
+          right: "calc(1rem + var(--asp-safe-right, 0px))",
+          touchAction: "manipulation",
+        }}
       >
         <MessageCircle className="w-6 h-6" /> WhatsApp Us
       </a>
@@ -50,7 +55,14 @@ export default function WhatsAppButton({
   }
 
   return (
-    <div ref={boxRef} className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2">
+    <div
+      ref={boxRef}
+      className="fixed z-50 flex flex-col items-end gap-2"
+      style={{
+        bottom: "calc(1rem + var(--asp-safe-bottom, 0px))",
+        right: "calc(1rem + var(--asp-safe-right, 0px))",
+      }}
+    >
       {open && (
         <div
           role="dialog"

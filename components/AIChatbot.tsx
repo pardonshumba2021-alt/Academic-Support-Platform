@@ -421,7 +421,11 @@ export default function AIChatbot({
 
   return (
     <div
-      className={`fixed bottom-20 right-4 flex flex-col items-end ${open ? "z-50" : "z-40"}`}
+      className={`fixed flex flex-col items-end ${open ? "z-50" : "z-40"}`}
+      style={{
+        bottom: "calc(5rem + var(--asp-safe-bottom, 0px))",
+        right: "calc(1rem + var(--asp-safe-right, 0px))",
+      }}
     >
       {open && (
         <div className="mb-3" role="dialog" aria-label="ASP AI Assistant">

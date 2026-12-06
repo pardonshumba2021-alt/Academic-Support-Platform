@@ -65,6 +65,7 @@ export default function WorkspaceShell({
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const sidebarRef = useRef<HTMLElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -123,6 +124,17 @@ export default function WorkspaceShell({
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setMenu(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [menu]);
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -318,9 +330,9 @@ export default function WorkspaceShell({
               <Menu size={21} />
             </button>
             {!preview &&
-              !["/admin/founder", "/finance", "/dashboard", "/tutor", "/manage"].includes(path) && (
-                <BackButton variant="workspace" />
-              )}
+              !["/admin/founder", "/finance", "/dashboard", "/tutor", "/reviewer", "/manage"].includes(
+                path,
+              ) && <BackButton variant="workspace" />}
             <span className="breadcrumb-root">Workspace</span>
             <span className="breadcrumb-separator">/</span>
             <strong>{current}</strong>
@@ -336,7 +348,12 @@ export default function WorkspaceShell({
               <kbd>⌘ K</kbd>
             </button>
             <NotificationBell
-              isStaff={kind === "founder" || kind === "tutor" || kind === "reviewer"}
+              isStaff={
+                kind === "founder" ||
+                kind === "finance" ||
+                kind === "tutor" ||
+                kind === "reviewer"
+              }
               hubHref={
                 kind === "founder"
                   ? "/admin/notifications"
@@ -349,11 +366,14 @@ export default function WorkspaceShell({
                         : "/dashboard/notifications"
               }
               preview={preview}
+              onOpenChange={(isOpen) => {
+                if (isOpen) setMenu(false);
+              }}
             />
             <span className="private-pill">
               <LockKeyhole size={12} /> PRIVATE
             </span>
-            <div className="profile-area">
+            <div ref={profileRef} className="profile-area">
               <button
                 className="profile-button"
                 onClick={() => setMenu(!menu)}

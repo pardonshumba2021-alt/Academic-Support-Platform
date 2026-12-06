@@ -1,4 +1,4 @@
-const CACHE_NAME = "asp-pwa-v1";
+const CACHE_NAME = "asp-pwa-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_ASSETS = [
   OFFLINE_URL,

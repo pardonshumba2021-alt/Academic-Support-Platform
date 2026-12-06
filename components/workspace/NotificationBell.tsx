@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Bell, CheckCheck, ArrowUpRight, Sparkles } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Bell, CheckCheck, ArrowUpRight, Sparkles, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatReadableDateTime } from "@/lib/constants/countries";
 
@@ -15,21 +17,68 @@ type InAppNotif = {
   created_at: string;
 };
 
+type AnchorPos = {
+  isMobile: boolean;
+  top: number;
+  right: number;
+};
+
+function computeAnchor(el: HTMLElement | null): AnchorPos {
+  if (typeof window === "undefined") {
+    return { isMobile: false, top: 72, right: 16 };
+  }
+  const vw = window.innerWidth;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const isMobile = vw <= 760;
+  if (!el) {
+    return { isMobile, top: isMobile ? 76 : 74, right: 16 };
+  }
+  const rect = el.getBoundingClientRect();
+  const minTop = 12;
+  const maxTop = Math.max(minTop, Math.round(vh - 220));
+  const top = Math.max(minTop, Math.min(Math.round(rect.bottom + 8), maxTop));
+  const right = Math.max(12, Math.min(Math.round(vw - rect.right), Math.max(12, vw - 260)));
+  return { isMobile, top, right };
+}
+
 export default function NotificationBell({
   isStaff,
   hubHref: hubHrefProp,
   preview = false,
+  onOpenChange,
 }: {
   isStaff: boolean;
   hubHref?: string;
   preview?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
+  const pathname = usePathname();
+  const [prevPath, setPrevPath] = useState(pathname);
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<AnchorPos>({ isMobile: false, top: 72, right: 16 });
   const [items, setItems] = useState<InAppNotif[]>([]);
   const [unread, setUnread] = useState(0);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  if (pathname !== prevPath) {
+    setPrevPath(pathname);
+    if (open) setOpen(false);
+  }
 
   const hubHref = hubHrefProp || (isStaff ? "/admin/notifications" : "/dashboard/notifications");
+
+  const closePanel = useCallback(
+    (restoreFocus = false) => {
+      setOpen(false);
+      onOpenChange?.(false);
+      if (restoreFocus) {
+        window.requestAnimationFrame(() => btnRef.current?.focus());
+      }
+    },
+    [onOpenChange],
+  );
 
   const load = useCallback(async () => {
     if (preview) return;
@@ -48,6 +97,7 @@ export default function NotificationBell({
       const list = (data || []) as InAppNotif[];
       setItems(list);
       setUnread(list.filter((n) => !n.is_read).length);
+      setHasLoaded(true);
     } catch {
       // ignore transient offline polling failure
     }
@@ -68,14 +118,51 @@ export default function NotificationBell({
   }, [load, preview]);
 
   useEffect(() => {
-    function onDocClick(e: MouseEvent) {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
-        setOpen(false);
+    if (!open) return;
+
+    const reposition = () => {
+      setAnchor(computeAnchor(btnRef.current));
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (btnRef.current?.contains(target) || panelRef.current?.contains(target)) {
+        return;
       }
+      closePanel(false);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closePanel(true);
+      }
+    };
+
+    const lockScroll = window.innerWidth <= 760;
+    const prevOverflow = lockScroll ? document.body.style.overflow : "";
+    if (lockScroll) {
+      document.body.style.overflow = "hidden";
     }
-    if (open) document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [open]);
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", reposition, { passive: true });
+    window.addEventListener("orientationchange", reposition);
+    window.addEventListener("scroll", reposition, { passive: true });
+
+    return () => {
+      if (lockScroll) {
+        document.body.style.overflow = prevOverflow;
+      }
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("orientationchange", reposition);
+      window.removeEventListener("scroll", reposition);
+    };
+  }, [open, closePanel]);
 
   async function markRead(id: string) {
     const supabase = createClient();
@@ -95,196 +182,155 @@ export default function NotificationBell({
 
   if (preview) return null;
 
+  const panelStyle: CSSProperties = anchor.isMobile
+    ? {
+        top: anchor.top,
+        maxHeight: `calc(100dvh - ${anchor.top}px - max(14px, var(--asp-safe-bottom, 0px)))`,
+      }
+    : {
+        top: anchor.top,
+        right: anchor.right,
+        maxHeight: `min(560px, calc(100dvh - ${anchor.top}px - 20px))`,
+      };
+
+  const portalContent =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <>
+            <div
+              className={`asp-notif-scrim ${anchor.isMobile ? "is-mobile" : ""}`}
+              aria-hidden="true"
+              onClick={() => closePanel(false)}
+            />
+            <div
+              ref={panelRef}
+              role="dialog"
+              aria-modal={anchor.isMobile ? true : undefined}
+              aria-label="Notifications"
+              className={`asp-notif-panel ${anchor.isMobile ? "is-mobile" : ""}`}
+              style={panelStyle}
+            >
+              <div className="asp-notif-head">
+                <strong className="asp-notif-title">
+                  <Sparkles size={14} color="#d5bb83" aria-hidden="true" />
+                  <span>Notifications</span>
+                  {unread > 0 && <span className="asp-notif-pill">{unread} new</span>}
+                </strong>
+                <div className="asp-notif-head-actions">
+                  {unread > 0 && (
+                    <button
+                      type="button"
+                      className="asp-notif-mark-all"
+                      onClick={() => void markAllRead()}
+                    >
+                      <CheckCheck size={14} aria-hidden="true" />
+                      <span>Mark all</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="asp-notif-close"
+                    aria-label="Close notifications"
+                    onClick={() => closePanel(true)}
+                  >
+                    <X size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="asp-notif-list">
+                {!hasLoaded && items.length === 0 ? (
+                  <p className="asp-notif-empty">Loading notifications…</p>
+                ) : items.length === 0 ? (
+                  <p className="asp-notif-empty">
+                    No notifications yet. New orders, payment proofs, uploaded files, and delivery
+                    updates will appear right here.
+                  </p>
+                ) : (
+                  items.map((n) => (
+                    <div
+                      key={n.id}
+                      className={`asp-notif-item ${n.is_read ? "is-read" : "is-unread"}`}
+                    >
+                      <div className="asp-notif-item-top">
+                        <strong>{n.title}</strong>
+                        {!n.is_read && (
+                          <button
+                            type="button"
+                            className="asp-notif-read-btn"
+                            onClick={() => void markRead(n.id)}
+                          >
+                            Read
+                          </button>
+                        )}
+                      </div>
+                      <p className="asp-notif-item-body">{n.body}</p>
+                      <div className="asp-notif-item-meta">
+                        <span>{formatReadableDateTime(n.created_at)}</span>
+                        {n.action_url && (
+                          <Link
+                            href={n.action_url}
+                            className="asp-notif-open-link"
+                            onClick={() => {
+                              if (!n.is_read) void markRead(n.id);
+                              closePanel(false);
+                            }}
+                          >
+                            Open <ArrowUpRight size={13} aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="asp-notif-foot">
+                <Link
+                  href={hubHref}
+                  className="asp-notif-hub-link"
+                  onClick={() => closePanel(false)}
+                >
+                  <span>
+                    Open Notification Centre
+                    {isStaff ? " & alert settings" : ""}
+                  </span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </>,
+          document.body,
+        )
+      : null;
+
   return (
-    <div ref={boxRef} style={{ position: "relative" }}>
+    <div className="asp-notif-wrap">
       <button
+        ref={btnRef}
         type="button"
-        className="icon-button"
-        aria-label={`Notifications (${unread} unread)`}
+        className={`icon-button asp-notif-btn ${unread > 0 ? "has-unread" : ""} ${open ? "is-open" : ""}`}
+        aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
         aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => {
           const next = !open;
+          if (next) {
+            setAnchor(computeAnchor(btnRef.current));
+            void load();
+          }
           setOpen(next);
-          if (next) load();
-        }}
-        style={{
-          position: "relative",
-          border: "1px solid #2e3b4b",
-          borderRadius: 7,
-          padding: 7,
-          color: unread > 0 ? "var(--gold)" : "var(--muted)",
+          onOpenChange?.(next);
         }}
       >
-        <Bell size={16} />
+        <Bell className="asp-notif-icon" size={18} aria-hidden="true" />
         {unread > 0 && (
-          <span
-            style={{
-              position: "absolute",
-              top: -5,
-              right: -5,
-              minWidth: 17,
-              height: 17,
-              borderRadius: 999,
-              background: "#e11d48",
-              color: "#fff",
-              fontSize: 10,
-              fontWeight: 700,
-              display: "grid",
-              placeItems: "center",
-              padding: "0 4px",
-              border: "1.5px solid #0e1620",
-            }}
-          >
+          <span className="asp-notif-badge" aria-hidden="true">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
-
-      {open && (
-        <div
-          style={{
-            position: "absolute",
-            right: 0,
-            top: 44,
-            width: "min(360px, calc(100vw - 24px))",
-            maxHeight: "70dvh",
-            display: "flex",
-            flexDirection: "column",
-            background: "#16212e",
-            border: "1px solid #3c4f63",
-            borderRadius: 10,
-            boxShadow: "0 20px 60px #000b",
-            zIndex: 70,
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "12px 14px",
-              borderBottom: "1px solid var(--stroke)",
-            }}
-          >
-            <strong style={{ fontSize: 12.5, display: "flex", alignItems: "center", gap: 6 }}>
-              <Sparkles size={13} color="#d5bb83" /> Notifications
-              {unread > 0 && <span className="badge gold">{unread} new</span>}
-            </strong>
-            {unread > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                style={{
-                  background: "none",
-                  border: 0,
-                  color: "var(--mint)",
-                  fontSize: 11,
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <CheckCheck size={13} /> Mark all read
-              </button>
-            )}
-          </div>
-
-          <div style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
-            {items.length === 0 ? (
-              <p className="quiet-note" style={{ padding: 20, textAlign: "center", margin: 0 }}>
-                No notifications yet. New orders, uploaded files, and delivery updates will appear
-                right here.
-              </p>
-            ) : (
-              items.map((n) => (
-                <div
-                  key={n.id}
-                  style={{
-                    padding: "11px 14px",
-                    borderBottom: "1px solid var(--stroke)",
-                    background: n.is_read ? "transparent" : "#8dd5c30d",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <strong style={{ fontSize: 12, color: "var(--ink)", lineHeight: 1.35 }}>
-                      {n.title}
-                    </strong>
-                    {!n.is_read && (
-                      <button
-                        type="button"
-                        onClick={() => markRead(n.id)}
-                        style={{
-                          background: "none",
-                          border: 0,
-                          color: "var(--mint)",
-                          fontSize: 10,
-                          cursor: "pointer",
-                          flexShrink: 0,
-                        }}
-                      >
-                        Read
-                      </button>
-                    )}
-                  </div>
-                  <p style={{ fontSize: 11, color: "var(--muted)", margin: "4px 0 6px", lineHeight: 1.45 }}>
-                    {n.body}
-                  </p>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 10, color: "var(--dim)" }}>
-                      {formatReadableDateTime(n.created_at)}
-                    </span>
-                    {n.action_url && (
-                      <Link
-                        href={n.action_url}
-                        onClick={() => {
-                          if (!n.is_read) markRead(n.id);
-                          setOpen(false);
-                        }}
-                        style={{
-                          fontSize: 10.5,
-                          color: "var(--mint)",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 3,
-                        }}
-                      >
-                        Open <ArrowUpRight size={11} />
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div
-            style={{
-              padding: "10px 14px",
-              borderTop: "1px solid var(--stroke)",
-              background: "#101823",
-              textAlign: "center",
-            }}
-          >
-            <Link
-              href={hubHref}
-              onClick={() => setOpen(false)}
-              style={{
-                fontSize: 11.5,
-                color: "var(--mint)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                fontWeight: 600,
-              }}
-            >
-              Open Notification Centre {isStaff ? "& WhatsApp/Email settings" : ""}
-              <ArrowUpRight size={12} />
-            </Link>
-          </div>
-        </div>
-      )}
+      {portalContent}
     </div>
   );
 }

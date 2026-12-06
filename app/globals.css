@@ -1,8 +1,29 @@
 @tailwind base; @tailwind components; @tailwind utilities;
-:root { --navy:#0F2A44; --teal:#0E7C7B; --amber:#F2A900; }
+:root {
+  --navy:#0F2A44;
+  --teal:#0E7C7B;
+  --amber:#F2A900;
+  --asp-safe-top-fallback: 0px;
+  --asp-safe-top: env(safe-area-inset-top, 0px);
+  --asp-safe-top: max(env(safe-area-inset-top, 0px), var(--asp-safe-top-fallback, 0px));
+  --asp-safe-right: env(safe-area-inset-right, 0px);
+  --asp-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --asp-safe-left: env(safe-area-inset-left, 0px);
+}
 html { scroll-behavior: smooth; }
 body { @apply bg-white text-slate-800 antialiased; }
 :focus-visible { outline: 3px solid #0E7C7B; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .skip-link { @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-navy focus:text-white focus:px-4 focus:py-2 focus:z-50; }
 .public-copy { white-space: pre-line; }
+.asp-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--asp-safe-top, 0px);
+}
+.asp-safe-x {
+  padding-left: max(1rem, var(--asp-safe-left, 0px));
+  padding-right: max(1rem, var(--asp-safe-right, 0px));
+}
+.asp-safe-bottom {
+  padding-bottom: max(1rem, var(--asp-safe-bottom, 0px));
+}

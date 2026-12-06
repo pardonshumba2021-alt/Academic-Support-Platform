@@ -47,6 +47,44 @@ export function InstallAppProvider({ children }: { children: React.ReactNode }) 
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
+    const syncIosStandaloneSafeTop = () => {
+      const root = document.documentElement;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") {
+        return;
+      }
+      const isIosStandalone = Boolean((window.navigator as { standalone?: boolean }).standalone);
+      const portrait = window.innerHeight > window.innerWidth;
+      const viewportHeight = Math.max(window.innerHeight, root.clientHeight);
+      const isFullscreenOverlay = viewportHeight >= window.screen.height - 2;
+      if (!isIosStandalone || !portrait || !isFullscreenOverlay) {
+        root.style.setProperty("--asp-safe-top-fallback", "0px");
+        return;
+      }
+      // Measure real env(safe-area-inset-top) and only apply a defensive floor
+      // if WebKit reports 0px while still drawing behind the translucent status bar.
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;";
+      document.body.appendChild(probe);
+      const measured = parseFloat(window.getComputedStyle(probe).paddingTop) || 0;
+      probe.remove();
+      if (measured >= 16) {
+        root.style.setProperty("--asp-safe-top-fallback", "0px");
+        return;
+      }
+      const sh = Math.max(window.screen.height, window.screen.width);
+      const sw = Math.min(window.screen.height, window.screen.width) || 1;
+      const aspect = sh / sw;
+      const fallbackPx =
+        sh >= 852 && sh !== 896 && sh !== 926 && aspect > 1.9
+          ? 59
+          : sh >= 812 && aspect > 1.9
+            ? 48
+            : 24;
+      root.style.setProperty("--asp-safe-top-fallback", `${fallbackPx}px`);
+    };
+
     const syncClientEnv = () => {
       setPlatform(detectPlatform());
       const standalone =
@@ -54,6 +92,7 @@ export function InstallAppProvider({ children }: { children: React.ReactNode }) 
         Boolean((window.navigator as any).standalone);
       setIsStandalone(standalone);
       if (standalone) setInstalled(true);
+      syncIosStandaloneSafeTop();
     };
     const initTimer = window.setTimeout(syncClientEnv, 0);
 
@@ -73,13 +112,22 @@ export function InstallAppProvider({ children }: { children: React.ReactNode }) 
       setIsStandalone(true);
       setDeferred(null);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncIosStandaloneSafeTop();
+    };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("resize", syncIosStandaloneSafeTop, { passive: true });
+    window.addEventListener("orientationchange", syncIosStandaloneSafeTop);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearTimeout(initTimer);
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("resize", syncIosStandaloneSafeTop);
+      window.removeEventListener("orientationchange", syncIosStandaloneSafeTop);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 

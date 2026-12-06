@@ -124,10 +124,9 @@ export function BackButton({
         type="button"
         onClick={handleBack}
         aria-label="Go back to previous page"
-        className="exec-button ghost"
-        style={{ padding: "5px 10px", fontSize: 12, marginRight: 6 }}
+        className="exec-button ghost workspace-back-btn"
       >
-        <ArrowLeft size={13} />
+        <ArrowLeft size={14} />
         <span>{label}</span>
       </button>
     );
