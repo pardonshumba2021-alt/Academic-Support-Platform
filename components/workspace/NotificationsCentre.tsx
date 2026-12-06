@@ -15,6 +15,7 @@ import {
   Loader2,
   Smartphone,
   Settings2,
+  Receipt,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -23,6 +24,20 @@ import {
   formatReadableDateTime,
 } from "@/lib/constants/countries";
 import type { ProviderStatus } from "@/lib/notifications/dispatcher";
+import StaffPaymentProofsPanel from "@/components/payments/StaffPaymentProofsPanel";
+import type { PaymentSubmissionRow } from "@/components/payments/StudentPaymentProofPanel";
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const out = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; i += 1) {
+    out[i] = rawData.charCodeAt(i);
+  }
+  return out;
+}
 
 type InAppItem = {
   id: string;
@@ -64,6 +79,8 @@ export default function NotificationsCentre({
   mode,
   initialInbox,
   initialDispatches = [],
+  initialPayments = [],
+  canReviewPayments = false,
   initialSettings,
   initialRevision = 0,
   providerStatus,
@@ -73,16 +90,23 @@ export default function NotificationsCentre({
   mode: "staff" | "student";
   initialInbox: InAppItem[];
   initialDispatches?: DispatchLogItem[];
+  initialPayments?: PaymentSubmissionRow[];
+  canReviewPayments?: boolean;
   initialSettings?: Record<string, any>;
   initialRevision?: number;
   providerStatus?: ProviderStatus;
   people?: PersonOption[];
   canEditConfig?: boolean;
 }) {
-  const [tab, setTab] = useState<"inbox" | "dispatches" | "channels" | "compose">(
-    mode === "staff" && initialDispatches.some((d) => d.status === "queued_manual")
-      ? "dispatches"
-      : "inbox",
+  const pendingPayments = initialPayments.filter(
+    (p) => p.status === "submitted" || p.status === "under_review",
+  ).length;
+  const [tab, setTab] = useState<"inbox" | "dispatches" | "payments" | "channels" | "compose">(
+    mode === "staff" && canReviewPayments && pendingPayments > 0
+      ? "payments"
+      : mode === "staff" && initialDispatches.some((d) => d.status === "queued_manual")
+        ? "dispatches"
+        : "inbox",
   );
   const [inbox, setInbox] = useState<InAppItem[]>(initialInbox);
   const [dispatches, setDispatches] = useState<DispatchLogItem[]>(initialDispatches);
@@ -98,6 +122,9 @@ export default function NotificationsCentre({
   );
   const [onStudentUpload, setOnStudentUpload] = useState(
     initialSettings?.notify_team_on_student_upload !== false,
+  );
+  const [onPaymentSubmitted, setOnPaymentSubmitted] = useState(
+    initialSettings?.notify_team_on_payment_submitted !== false,
   );
   const [onDeliverable, setOnDeliverable] = useState(
     initialSettings?.notify_student_on_deliverable !== false,
@@ -136,14 +163,17 @@ export default function NotificationsCentre({
       return;
     }
     const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-    if (vapidKey && "serviceWorker" in navigator) {
+    if (vapidKey && "serviceWorker" in navigator && "PushManager" in window) {
       try {
         const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: vapidKey,
-        });
-        await fetch("/api/notifications/push-subscribe", {
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey),
+          });
+        }
+        const saveRes = await fetch("/api/notifications/push-subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -151,14 +181,21 @@ export default function NotificationsCentre({
             deviceLabel: navigator.userAgent.slice(0, 80),
           }),
         });
-        setPushMsg("Device push alerts subscribed and active!");
+        if (saveRes.ok) {
+          setPushMsg(
+            "Background phone/desktop push alerts are now ACTIVE on this device! You will receive alerts even when the app is closed.",
+          );
+          return;
+        }
+      } catch (err) {
+        setPushMsg(
+          `Could not register background push on this browser (${err instanceof Error ? err.message : "unsupported"}). On iPhone/iPad, install the app to Home Screen first.`,
+        );
         return;
-      } catch {
-        // Fall through to standard notification confirmation
       }
     }
     setPushMsg(
-      "Browser alerts enabled! (For background push when the app is closed, add NEXT_PUBLIC_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY in Vercel.)",
+      "Browser alerts enabled! (For background push when the app is closed, ensure NEXT_PUBLIC_VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY are deployed.)",
     );
   }
 
@@ -201,6 +238,7 @@ export default function NotificationsCentre({
           team_emails: emails.trim(),
           notify_team_on_new_order: onNewOrder,
           notify_team_on_student_upload: onStudentUpload,
+          notify_team_on_payment_submitted: onPaymentSubmitted,
           notify_student_on_deliverable: onDeliverable,
           notify_student_on_status_change: onStatus,
         },
@@ -340,6 +378,16 @@ export default function NotificationsCentre({
                 <MessageCircle size={13} /> WhatsApp &amp; Email Log
                 {pendingManual > 0 && ` (${pendingManual} ready)`}
               </button>
+              {canReviewPayments && (
+                <button
+                  type="button"
+                  className={`exec-button ${tab === "payments" ? "primary" : "ghost"}`}
+                  onClick={() => setTab("payments")}
+                >
+                  <Receipt size={13} /> Payment Proofs
+                  {pendingPayments > 0 ? ` (${pendingPayments} pending)` : ""}
+                </button>
+              )}
               {canEditConfig && (
                 <button
                   type="button"
@@ -596,6 +644,11 @@ export default function NotificationsCentre({
         </section>
       )}
 
+      {/* TAB 2B: Student Payment Proofs Review */}
+      {tab === "payments" && canReviewPayments && (
+        <StaffPaymentProofsPanel initialRows={initialPayments} />
+      )}
+
       {/* TAB 3: Team Numbers & Emails + Automation Setup Guide */}
       {tab === "channels" && canEditConfig && (
         <div style={{ display: "grid", gap: 18 }}>
@@ -656,6 +709,16 @@ export default function NotificationsCentre({
                       onChange={(e) => setOnStudentUpload(e.target.checked)}
                     />
                     Notify ALL team when a student uploads files
+                  </span>
+                </label>
+                <label className="management-field">
+                  <span className="management-check">
+                    <input
+                      type="checkbox"
+                      checked={onPaymentSubmitted}
+                      onChange={(e) => setOnPaymentSubmitted(e.target.checked)}
+                    />
+                    Notify ALL team &amp; finance when a student submits a payment proof
                   </span>
                 </label>
                 <label className="management-field">

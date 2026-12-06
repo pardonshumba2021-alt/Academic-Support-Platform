@@ -6,6 +6,8 @@ export type NotificationEventType =
   | "deliverable_uploaded"
   | "student_file_uploaded"
   | "order_status_changed"
+  | "payment_submitted"
+  | "payment_verified"
   | "manual_message";
 
 export type ProviderStatus = {
@@ -178,7 +180,7 @@ export function parseEmailRecipients(
 }
 
 export type SendResult = {
-  channel: "whatsapp" | "email";
+  channel: "whatsapp" | "email" | "web_push";
   recipient_label: string;
   recipient_target: string;
   subject?: string;
@@ -439,11 +441,26 @@ export async function sendEmailMessage(
     }
   }
 
-  // 2. Brevo (Sendinblue) REST API
+  // 2. Brevo (Sendinblue) REST API — works with any verified Gmail/sender email (no custom domain needed)
   const brevoKey = process.env.BREVO_API_KEY?.trim();
   if (brevoKey) {
-    const emailMatch = fromAddr.match(/<([^>]+)>/);
-    const senderEmail = emailMatch ? emailMatch[1] : fromAddr;
+    const rawFrom = process.env.EMAIL_FROM?.trim();
+    const emailMatch = rawFrom?.match(/<([^>]+)>/);
+    const senderEmail = (emailMatch ? emailMatch[1] : rawFrom) || "";
+    if (!senderEmail || !senderEmail.includes("@")) {
+      return {
+        channel: "email",
+        recipient_label: recipient.label,
+        recipient_target: recipient.target,
+        subject,
+        message,
+        status: "failed",
+        provider: "brevo",
+        provider_response:
+          "EMAIL_FROM env var is required for Brevo (set it to your verified Brevo sender email).",
+        manualUrl,
+      };
+    }
     try {
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",

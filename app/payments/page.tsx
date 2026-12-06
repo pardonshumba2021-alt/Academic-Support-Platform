@@ -55,9 +55,17 @@ export default async function Page() {
         receipts with our platform logo{brand.address ? ` and business address (${brand.address})` : ""} are
         issued after manual payment verification.
       </p>
-      <Link href="/contact" className="inline-block text-teal font-semibold mt-7 underline">
-        Contact the partnership →
-      </Link>
+      <div className="flex flex-wrap gap-4 items-center mt-7">
+        <Link
+          href="/dashboard/invoices"
+          className="inline-flex items-center gap-2 bg-teal text-white font-semibold px-5 py-2.5 rounded-full hover:bg-teal-dark transition text-sm"
+        >
+          Already paid? Submit proof of payment →
+        </Link>
+        <Link className="text-teal font-semibold underline text-sm" href="/contact">
+          Contact the partnership →
+        </Link>
+      </div>
     </div>
   );
 }
