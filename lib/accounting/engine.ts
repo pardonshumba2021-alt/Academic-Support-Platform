@@ -1,10 +1,28 @@
 export type AccountClass = "asset" | "liability" | "equity" | "revenue" | "expense";
 
+export type AccountSubClass =
+  | "current"
+  | "non_current"
+  | "partner_capital"
+  | "partner_current"
+  | "partner_drawings"
+  | "retained_earnings"
+  | "other_reserve"
+  | "operating_revenue"
+  | "other_income"
+  | "contra_revenue"
+  | "direct_cost"
+  | "payroll_expense"
+  | "operating_expense"
+  | "depreciation"
+  | "finance_fx_cost";
+
 export type AccountRow = {
   id: string;
   account_code: string;
   account_name: string;
   classification: AccountClass | string;
+  sub_classification?: AccountSubClass | string | null;
   intended_use?: string | null;
   is_active: boolean;
   is_reviewed: boolean;
@@ -126,9 +144,17 @@ export function isContraAccount(a: Pick<AccountRow, "classification" | "account_
   return false;
 }
 
-/** Detect non-current / fixed asset accounts. */
-export function isNonCurrentAsset(a: Pick<AccountRow, "classification" | "account_name">): boolean {
+/** Detect non-current / fixed asset accounts (IAS 1 — explicit sub_classification wins). */
+export function isNonCurrentAsset(
+  a: Pick<AccountRow, "classification" | "account_name"> & {
+    account_code?: string;
+    sub_classification?: string | null;
+  },
+): boolean {
   if (a.classification !== "asset") return false;
+  if (a.sub_classification === "non_current") return true;
+  if (a.sub_classification === "current") return false;
+  if (a.account_code && /^1[5-9]/.test(a.account_code.trim())) return true;
   const n = a.account_name.toLowerCase();
   return (
     n.includes("equipment") ||
@@ -138,14 +164,101 @@ export function isNonCurrentAsset(a: Pick<AccountRow, "classification" | "accoun
     n.includes("property") ||
     n.includes("building") ||
     n.includes("accumulated depreciation") ||
-    n.includes("intangible")
+    n.includes("intangible") ||
+    n.includes("software") ||
+    n.includes("patent") ||
+    n.includes("leasehold") ||
+    n.includes("non-current") ||
+    n.includes("non current") ||
+    n.includes("long-term") ||
+    n.includes("long term")
   );
+}
+
+/** Detect non-current liabilities (IAS 1 — explicit sub_classification wins). */
+export function isNonCurrentLiability(
+  a: Pick<AccountRow, "classification" | "account_name"> & {
+    account_code?: string;
+    sub_classification?: string | null;
+  },
+): boolean {
+  if (a.classification !== "liability") return false;
+  if (a.sub_classification === "non_current") return true;
+  if (a.sub_classification === "current") return false;
+  if (a.account_code && /^2[4-9]/.test(a.account_code.trim())) return true;
+  const n = a.account_name.toLowerCase();
+  return (
+    n.includes("non-current") ||
+    n.includes("non current") ||
+    n.includes("long-term") ||
+    n.includes("long term") ||
+    n.includes("partner loan") ||
+    n.includes("mortgage") ||
+    n.includes("lease liability") ||
+    n.includes("deferred tax") ||
+    n.includes("debenture") ||
+    n.includes("bond")
+  );
+}
+
+export type EquityBucket =
+  | "partner_capital"
+  | "partner_current"
+  | "partner_drawings"
+  | "retained_earnings"
+  | "other_reserve";
+
+export function classifyEquityBucket(
+  a: Pick<AccountRow, "classification" | "account_name"> & { sub_classification?: string | null },
+): EquityBucket {
+  if (
+    a.sub_classification === "partner_capital" ||
+    a.sub_classification === "partner_current" ||
+    a.sub_classification === "partner_drawings" ||
+    a.sub_classification === "retained_earnings" ||
+    a.sub_classification === "other_reserve"
+  ) {
+    return a.sub_classification;
+  }
+  const n = a.account_name.toLowerCase();
+  if (n.includes("drawing")) return "partner_drawings";
+  if (n.includes("capital")) return "partner_capital";
+  if (n.includes("current account")) return "partner_current";
+  if (n.includes("reserve") || n.includes("revaluation") || n.includes("translation") || n.includes("oci")) {
+    return "other_reserve";
+  }
+  return "retained_earnings";
+}
+
+export function formatSubClassLabel(a: Pick<AccountRow, "classification" | "account_name" | "sub_classification"> & { account_code?: string }): string {
+  if (a.classification === "asset") return isNonCurrentAsset(a) ? "Non-Current" : "Current";
+  if (a.classification === "liability") return isNonCurrentLiability(a) ? "Non-Current" : "Current";
+  if (a.classification === "equity") {
+    const b = classifyEquityBucket(a);
+    if (b === "partner_capital") return "Partner Capital";
+    if (b === "partner_current") return "Partner Current";
+    if (b === "partner_drawings") return "Drawings (Contra)";
+    if (b === "other_reserve") return "Reserve / OCI";
+    return "Retained Earnings";
+  }
+  if (a.sub_classification) {
+    return String(a.sub_classification)
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  return a.classification.charAt(0).toUpperCase() + a.classification.slice(1);
 }
 
 export function isReceivableAccount(a: Pick<AccountRow, "classification" | "account_name">): boolean {
   if (a.classification !== "asset") return false;
   const n = a.account_name.toLowerCase();
   return n.includes("receivable") || n.includes("debtor") || n.includes("doubtful");
+}
+
+export function isPrepaymentAccount(a: Pick<AccountRow, "classification" | "account_name">): boolean {
+  if (a.classification !== "asset") return false;
+  const n = a.account_name.toLowerCase();
+  return n.includes("prepay") || n.includes("prepaid");
 }
 
 export function isCustomerAdvanceAccount(
@@ -156,11 +269,28 @@ export function isCustomerAdvanceAccount(
   return n.includes("advance") || n.includes("unearned") || n.includes("deferred revenue") || n.includes("deposit");
 }
 
+export function isPayrollLiabilityAccount(a: Pick<AccountRow, "classification" | "account_name">): boolean {
+  if (a.classification !== "liability") return false;
+  const n = a.account_name.toLowerCase();
+  return (
+    n.includes("salar") ||
+    n.includes("wage") ||
+    n.includes("payroll") ||
+    n.includes("paye") ||
+    n.includes("aids levy") ||
+    n.includes("nssa") ||
+    n.includes("medical aid") ||
+    n.includes("pension") ||
+    n.includes("staff other")
+  );
+}
+
 export type TrialBalanceRow = {
   id: string;
   code: string;
   name: string;
   classification: AccountClass;
+  subClassification: string;
   isContra: boolean;
   isCash: boolean;
   isNonCurrent: boolean;
@@ -191,14 +321,102 @@ export type LedgerEntryRow = {
   runningBalance: number;
 };
 
+export type CashFlowCategory = "operating" | "investing" | "financing" | "fx";
+
 export type CashFlowItem = {
+  journalId: string;
   journalNo: string;
   entryDate: string;
   description: string;
   cashAccount: string;
   counterparty: string;
   amount: number; // positive = inflow, negative = outflow (in reporting currency)
-  category: "operating" | "investing" | "financing";
+  txAmount: number;
+  currency: string;
+  category: CashFlowCategory;
+  subCategory: string;
+  sourceEntity: string | null;
+  fxLabel: string | null;
+  fxSource: string | null;
+};
+
+export type CashFlowSummaryLine = {
+  category: CashFlowCategory;
+  label: string;
+  inflows: number;
+  outflows: number;
+  net: number;
+  txCount: number;
+};
+
+export type CashAccountBreakdownRow = {
+  accountId: string;
+  code: string;
+  name: string;
+  opening: number;
+  externalInflows: number;
+  externalOutflows: number;
+  internalIn: number;
+  internalOut: number;
+  netChange: number;
+  closing: number;
+};
+
+export type InternalCashTransferRow = {
+  journalId: string;
+  journalNo: string;
+  entryDate: string;
+  description: string;
+  fromAccounts: string;
+  toAccounts: string;
+  amount: number;
+  currency: string;
+  fxLabel: string | null;
+};
+
+export type CashFlowIndirectRow = {
+  section: "profit" | "non_cash" | "working_capital";
+  label: string;
+  amount: number;
+  note?: string;
+};
+
+export type EquityRollForwardRow = {
+  label: string;
+  kind: "opening" | "movement" | "subtotal" | "closing";
+  partnerCapital: number;
+  partnerCurrent: number;
+  partnerDrawings: number;
+  retainedEarnings: number;
+  otherReserves: number;
+  total: number;
+};
+
+export type EquityAccountSummaryRow = {
+  id: string;
+  code: string;
+  name: string;
+  bucket: EquityBucket;
+  isContra: boolean;
+  opening: number;
+  additions: number;
+  reductions: number;
+  netChange: number;
+  closing: number;
+};
+
+export type EquityTransactionRow = {
+  journalId: string;
+  journalNo: string;
+  entryDate: string;
+  accountCode: string;
+  accountName: string;
+  bucket: EquityBucket;
+  narration: string;
+  memo: string;
+  debit: number;
+  credit: number;
+  equityImpact: number; // credit - debit
   fxLabel: string | null;
 };
 
@@ -260,7 +478,7 @@ export function computeAccountingBooks(input: {
     ? allPostedJournals.filter((j) => String(j.entry_date).slice(0, 10) <= to)
     : allPostedJournals;
 
-  // Income Statement & Cash Flow use posted journals inside [fromDate, toDate]
+  // Income Statement, Cash Flow & Equity Movements use posted journals inside [fromDate, toDate]
   const postedInPeriod = allPostedJournals.filter((j) => {
     const d = String(j.entry_date).slice(0, 10);
     if (from && d < from) return false;
@@ -268,7 +486,7 @@ export function computeAccountingBooks(input: {
     return true;
   });
 
-  // Opening balances prior to `fromDate` (for Cash Flow opening cash & ledger opening)
+  // Opening balances prior to `fromDate`
   const postedBeforeFrom = from
     ? allPostedJournals.filter((j) => String(j.entry_date).slice(0, 10) < from)
     : [];
@@ -297,14 +515,21 @@ export function computeAccountingBooks(input: {
       const cls = a.classification as AccountClass;
       const isDebitNormal = cls === "asset" || cls === "expense";
       const normalBalance = isDebitNormal ? rawNet : roundHalfUp(cr - dr, precision);
+      const isNC =
+        cls === "asset"
+          ? isNonCurrentAsset(a)
+          : cls === "liability"
+            ? isNonCurrentLiability(a)
+            : false;
       out.push({
         id: a.id,
         code: a.account_code,
         name: a.account_name,
         classification: cls,
+        subClassification: formatSubClassLabel(a),
         isContra: isContraAccount(a),
         isCash: isCashLikeAccount(a),
-        isNonCurrent: isNonCurrentAsset(a),
+        isNonCurrent: isNC,
         debit: dr,
         credit: cr,
         normalBalance,
@@ -364,11 +589,15 @@ export function computeAccountingBooks(input: {
   // Cumulative Net Profit (up to `toDate`) = priorUnclosedEarnings + netProfitPeriod
   const cumulativeNetProfit = roundHalfUp(priorUnclosedEarnings + netProfitPeriod, precision);
 
-  // Balance Sheet (as of `toDate`)
+  // Balance Sheet (IAS 1 Current & Non-Current Assets AND Liabilities as of `toDate`)
   const assetRows = trialBalance.filter((r) => r.classification === "asset");
   const currentAssetRows = assetRows.filter((r) => !r.isNonCurrent);
   const nonCurrentAssetRows = assetRows.filter((r) => r.isNonCurrent);
+
   const liabilityRows = trialBalance.filter((r) => r.classification === "liability");
+  const currentLiabilityRows = liabilityRows.filter((r) => !r.isNonCurrent);
+  const nonCurrentLiabilityRows = liabilityRows.filter((r) => r.isNonCurrent);
+
   const equityRows = trialBalance.filter((r) => r.classification === "equity");
 
   const totalCurrentAssets = roundHalfUp(
@@ -380,10 +609,20 @@ export function computeAccountingBooks(input: {
     precision,
   );
   const totalAssets = roundHalfUp(totalCurrentAssets + totalNonCurrentAssets, precision);
-  const totalLiabilities = roundHalfUp(
-    liabilityRows.reduce((s, r) => s + r.normalBalance, 0),
+
+  const totalCurrentLiabilities = roundHalfUp(
+    currentLiabilityRows.reduce((s, r) => s + r.normalBalance, 0),
     precision,
   );
+  const totalNonCurrentLiabilities = roundHalfUp(
+    nonCurrentLiabilityRows.reduce((s, r) => s + r.normalBalance, 0),
+    precision,
+  );
+  const totalLiabilities = roundHalfUp(
+    totalCurrentLiabilities + totalNonCurrentLiabilities,
+    precision,
+  );
+
   const totalEquityAccounts = roundHalfUp(
     equityRows.reduce((s, r) => s + r.normalBalance, 0),
     precision,
@@ -398,6 +637,17 @@ export function computeAccountingBooks(input: {
   );
   const equationVariance = roundHalfUp(totalAssets - totalLiabilitiesAndEquity, precision);
   const equationBalanced = Math.abs(equationVariance) < 0.005;
+
+  // Liquidity & Solvency ratios (IAS 1 / Management analysis)
+  const workingCapital = roundHalfUp(totalCurrentAssets - totalCurrentLiabilities, precision);
+  const currentRatio =
+    totalCurrentLiabilities > 0.005
+      ? roundHalfUp(totalCurrentAssets / totalCurrentLiabilities, 2)
+      : null;
+  const debtToEquityRatio =
+    Math.abs(totalEquityWithEarnings) > 0.005
+      ? roundHalfUp(totalLiabilities / totalEquityWithEarnings, 2)
+      : null;
 
   // Key dashboard balances (point-in-time as of `toDate`)
   const totalCashBalance = roundHalfUp(
@@ -414,6 +664,14 @@ export function computeAccountingBooks(input: {
     liabilityRows
       .filter((r) =>
         isCustomerAdvanceAccount({ classification: r.classification, account_name: r.name }),
+      )
+      .reduce((s, r) => s + r.normalBalance, 0),
+    precision,
+  );
+  const totalPayrollLiabilities = roundHalfUp(
+    liabilityRows
+      .filter((r) =>
+        isPayrollLiabilityAccount({ classification: r.classification, account_name: r.name }),
       )
       .reduce((s, r) => s + r.normalBalance, 0),
     precision,
@@ -462,12 +720,27 @@ export function computeAccountingBooks(input: {
     }
   }
 
-  // IAS 7 Statement of Cash Flows (Direct method derived strictly from posted cash/bank/wallet lines)
+  // =========================================================================
+  // IAS 7 STATEMENT OF CASH FLOWS — FULL DIRECT + INDIRECT + ACCOUNT BREAKDOWN
+  // =========================================================================
+  const allCashAccounts = sortedAccounts.filter((a) => isCashLikeAccount(a));
+  const priorBalByAcct = new Map(priorTb.map((r) => [r.id, r.normalBalance]));
+  const closingBalByAcct = new Map(trialBalance.map((r) => [r.id, r.normalBalance]));
+  const acctFlowTracker = new Map<
+    string,
+    { extIn: number; extOut: number; intIn: number; intOut: number }
+  >();
+  for (const ca of allCashAccounts) {
+    acctFlowTracker.set(ca.id, { extIn: 0, extOut: 0, intIn: 0, intOut: 0 });
+  }
+
   const openingCash = roundHalfUp(
     priorTb.filter((r) => r.isCash).reduce((s, r) => s + r.normalBalance, 0),
     precision,
   );
   const cashFlowItems: CashFlowItem[] = [];
+  const internalTransfers: InternalCashTransferRow[] = [];
+
   for (const j of postedInPeriod) {
     const jLines = linesByJournal.get(j.id) || [];
     const cashLines = jLines.filter((l) => {
@@ -480,57 +753,202 @@ export function computeAccountingBooks(input: {
       const a = accountMap.get(l.account_id);
       return a ? !isCashLikeAccount(a) : false;
     });
-    // Pure internal bank/wallet transfer (e.g. EcoCash -> POSB): net effect on total cash is 0!
-    if (!nonCashLines.length) continue;
+
+    // Pure internal bank/wallet transfer (e.g. EcoCash -> POSB): record transparently in internalTransfers!
+    if (!nonCashLines.length) {
+      const fromNames: string[] = [];
+      const toNames: string[] = [];
+      let totalIn = 0;
+      for (const cl of cashLines) {
+        const a = accountMap.get(cl.account_id);
+        const dr = roundHalfUp(Number(cl.debit || 0), precision);
+        const cr = roundHalfUp(Number(cl.credit || 0), precision);
+        const tr = acctFlowTracker.get(cl.account_id);
+        if (dr > 0) {
+          if (a) toNames.push(`${a.account_code} ${a.account_name}`);
+          totalIn = roundHalfUp(totalIn + dr, precision);
+          if (tr) tr.intIn = roundHalfUp(tr.intIn + dr, precision);
+        }
+        if (cr > 0) {
+          if (a) fromNames.push(`${a.account_code} ${a.account_name}`);
+          if (tr) tr.intOut = roundHalfUp(tr.intOut + cr, precision);
+        }
+      }
+      internalTransfers.push({
+        journalId: j.id,
+        journalNo: j.journal_no,
+        entryDate: j.entry_date,
+        description: j.narration,
+        fromAccounts: fromNames.join(", ") || "—",
+        toAccounts: toNames.join(", ") || "—",
+        amount: totalIn,
+        currency: String(j.currency || reportingCurrency).toUpperCase(),
+        fxLabel: formatFxBadge(j, reportingCurrency),
+      });
+      continue;
+    }
+
+    // Track per-account external inflows/outflows
+    for (const cl of cashLines) {
+      const dr = roundHalfUp(Number(cl.debit || 0), precision);
+      const cr = roundHalfUp(Number(cl.credit || 0), precision);
+      const tr = acctFlowTracker.get(cl.account_id);
+      if (tr) {
+        if (dr > 0) tr.extIn = roundHalfUp(tr.extIn + dr, precision);
+        if (cr > 0) tr.extOut = roundHalfUp(tr.extOut + cr, precision);
+      }
+    }
 
     const netCashChange = roundHalfUp(
       cashLines.reduce((s, l) => s + Number(l.debit || 0) - Number(l.credit || 0), 0),
       precision,
     );
+    const netTxChange = roundHalfUp(
+      cashLines.reduce(
+        (s, l) => s + Number(l.tx_debit ?? l.debit ?? 0) - Number(l.tx_credit ?? l.credit ?? 0),
+        0,
+      ),
+      precision,
+    );
     if (Math.abs(netCashChange) < 0.0001) continue;
 
-    // Classify by dominant non-cash counterparty class (Investing / Financing / Operating)
-    let category: "operating" | "investing" | "financing" = "operating";
+    // Classify by source_entity & dominant non-cash counterparty account
+    let category: CashFlowCategory = "operating";
+    let subCategory = netCashChange >= 0 ? "Other operating cash receipts" : "Other operating cash payments";
+
     const dominant = [...nonCashLines].sort(
       (a, b) =>
         Math.max(Number(b.debit || 0), Number(b.credit || 0)) -
         Math.max(Number(a.debit || 0), Number(a.credit || 0)),
     )[0];
     const domAcct = dominant ? accountMap.get(dominant.account_id) : undefined;
+    const dn = (domAcct?.account_name || "").toLowerCase();
+    const src = String(j.source_entity || "").toLowerCase();
+
     if (domAcct) {
-      const dn = domAcct.account_name.toLowerCase();
-      if (isNonCurrentAsset(domAcct)) {
+      if (
+        dn.includes("foreign exchange") ||
+        dn.includes("fx gain") ||
+        dn.includes("fx loss") ||
+        dn.includes("translation reserve")
+      ) {
+        category = "fx";
+        subCategory = netCashChange >= 0 ? "Foreign exchange gains on cash" : "Foreign exchange losses on cash";
+      } else if (src === "asset_acquisition" || src === "asset_disposal" || isNonCurrentAsset(domAcct)) {
         category = "investing";
+        if (netCashChange < 0) {
+          subCategory =
+            dn.includes("software") || dn.includes("intangible")
+              ? "Purchase of software & intangible assets"
+              : "Purchase of property, plant & equipment";
+        } else {
+          subCategory = "Proceeds from sale / disposal of non-current assets";
+        }
+      } else if (domAcct.classification === "equity") {
+        category = "financing";
+        if (dn.includes("drawing")) {
+          subCategory = "Partner drawings & distributions";
+        } else if (netCashChange >= 0) {
+          subCategory = "Partner / owner capital contributions";
+        } else {
+          subCategory = "Capital withdrawals / partner distributions";
+        }
       } else if (
-        domAcct.classification === "equity" ||
-        (domAcct.classification === "liability" && dn.includes("loan"))
+        domAcct.classification === "liability" &&
+        (isNonCurrentLiability(domAcct) || dn.includes("loan") || dn.includes("borrowing") || dn.includes("lease"))
       ) {
         category = "financing";
+        subCategory =
+          netCashChange >= 0
+            ? "Proceeds from borrowings / partner loans"
+            : "Repayment of borrowings, loans & leases";
+      } else {
+        category = "operating";
+        if (src === "payroll_payment" || src === "payroll" || isPayrollLiabilityAccount(domAcct) || domAcct.sub_classification === "payroll_expense") {
+          subCategory =
+            dn.includes("paye") || dn.includes("aids") || dn.includes("nssa") || dn.includes("statutory")
+              ? "Cash paid for statutory taxes (PAYE, AIDS Levy, NSSA)"
+              : "Cash paid to and on behalf of employees (Payroll)";
+        } else if (isCustomerAdvanceAccount(domAcct)) {
+          subCategory =
+            netCashChange >= 0
+              ? "Customer deposits & advances received"
+              : "Customer advance refunds paid";
+        } else if (domAcct.classification === "revenue" || isReceivableAccount(domAcct) || src === "receipt") {
+          subCategory =
+            netCashChange >= 0
+              ? "Cash receipts from students & customers"
+              : "Student fee refunds & reversals";
+        } else if (dn.includes("bank charge") || dn.includes("mobile money fee") || dn.includes("imtt") || dn.includes("interest")) {
+          subCategory = "Bank charges, mobile money fees & IMTT paid";
+        } else if (dn.includes("tax") || dn.includes("vat") || dn.includes("zimra")) {
+          subCategory = "Tax & statutory remittances paid";
+        } else if (dn.includes("tutor") || dn.includes("reviewer")) {
+          subCategory = "Cash paid to external tutors & reviewers";
+        } else if (domAcct.classification === "liability" && (dn.includes("payable") || dn.includes("accrued"))) {
+          subCategory = "Cash paid to trade suppliers & payables";
+        } else if (netCashChange < 0) {
+          subCategory = "Cash paid for operating & admin expenses";
+        }
       }
     }
 
     const cashLabel = cashLines
-      .map((l) => accountMap.get(l.account_id)?.account_name || "Cash")
+      .map((l) => {
+        const a = accountMap.get(l.account_id);
+        return a ? `${a.account_code} ${a.account_name}` : "Cash";
+      })
       .join(", ");
     const cpLabel = nonCashLines
       .map((l) => {
         const a = accountMap.get(l.account_id);
         return a ? `${a.account_code} ${a.account_name}` : "Other";
       })
-      .slice(0, 2)
+      .slice(0, 3)
       .join(", ");
 
     cashFlowItems.push({
+      journalId: j.id,
       journalNo: j.journal_no,
       entryDate: j.entry_date,
       description: j.narration,
       cashAccount: cashLabel,
       counterparty: cpLabel,
       amount: netCashChange,
+      txAmount: netTxChange,
+      currency: String(j.currency || reportingCurrency).toUpperCase(),
       category,
+      subCategory,
+      sourceEntity: j.source_entity || null,
       fxLabel: formatFxBadge(j, reportingCurrency),
+      fxSource: j.fx_rate_source || null,
     });
   }
+
+  // Group direct method summary lines cleanly
+  const summaryMap = new Map<string, CashFlowSummaryLine>();
+  for (const item of cashFlowItems) {
+    const key = `${item.category}::${item.subCategory}`;
+    const existing = summaryMap.get(key) || {
+      category: item.category,
+      label: item.subCategory,
+      inflows: 0,
+      outflows: 0,
+      net: 0,
+      txCount: 0,
+    };
+    if (item.amount >= 0) existing.inflows = roundHalfUp(existing.inflows + item.amount, precision);
+    else existing.outflows = roundHalfUp(existing.outflows + Math.abs(item.amount), precision);
+    existing.net = roundHalfUp(existing.net + item.amount, precision);
+    existing.txCount += 1;
+    summaryMap.set(key, existing);
+  }
+  const catOrder: Record<CashFlowCategory, number> = { operating: 1, investing: 2, financing: 3, fx: 4 };
+  const cashFlowDirectLines = [...summaryMap.values()].sort((a, b) =>
+    catOrder[a.category] !== catOrder[b.category]
+      ? catOrder[a.category] - catOrder[b.category]
+      : b.net - a.net,
+  );
 
   const operatingCash = roundHalfUp(
     cashFlowItems.filter((x) => x.category === "operating").reduce((s, x) => s + x.amount, 0),
@@ -544,10 +962,291 @@ export function computeAccountingBooks(input: {
     cashFlowItems.filter((x) => x.category === "financing").reduce((s, x) => s + x.amount, 0),
     precision,
   );
-  const netCashChangePeriod = roundHalfUp(operatingCash + investingCash + financingCash, precision);
+  const fxEffectOnCash = roundHalfUp(
+    cashFlowItems.filter((x) => x.category === "fx").reduce((s, x) => s + x.amount, 0),
+    precision,
+  );
+  const totalCashInflows = roundHalfUp(
+    cashFlowItems.filter((x) => x.amount > 0).reduce((s, x) => s + x.amount, 0),
+    precision,
+  );
+  const totalCashOutflows = roundHalfUp(
+    cashFlowItems.filter((x) => x.amount < 0).reduce((s, x) => s + Math.abs(x.amount), 0),
+    precision,
+  );
+  const netCashChangePeriod = roundHalfUp(
+    operatingCash + investingCash + financingCash + fxEffectOnCash,
+    precision,
+  );
   const closingCashComputed = roundHalfUp(openingCash + netCashChangePeriod, precision);
   const cashFlowVariance = roundHalfUp(closingCashComputed - totalCashBalance, precision);
   const cashFlowBalanced = Math.abs(cashFlowVariance) < 0.005;
+
+  // Per-account Cash & Cash Equivalents breakdown (EVERY wallet/bank shown!)
+  const cashAccountBreakdown: CashAccountBreakdownRow[] = allCashAccounts.map((ca) => {
+    const opening = roundHalfUp(priorBalByAcct.get(ca.id) || 0, precision);
+    const closing = roundHalfUp(closingBalByAcct.get(ca.id) || 0, precision);
+    const tr = acctFlowTracker.get(ca.id) || { extIn: 0, extOut: 0, intIn: 0, intOut: 0 };
+    return {
+      accountId: ca.id,
+      code: ca.account_code,
+      name: ca.account_name,
+      opening,
+      externalInflows: tr.extIn,
+      externalOutflows: tr.extOut,
+      internalIn: tr.intIn,
+      internalOut: tr.intOut,
+      netChange: roundHalfUp(closing - opening, precision),
+      closing,
+    };
+  });
+
+  // Indirect Method Operating Cash Flow Reconciliation (IAS 7.18(b))
+  const deprExpensePeriod = roundHalfUp(
+    expenseRows
+      .filter((r) => r.name.toLowerCase().includes("depreciation"))
+      .reduce((s, r) => s + r.normalBalance, 0),
+    precision,
+  );
+  const unrealisedFxPeriod = roundHalfUp(
+    expenseRows
+      .filter((r) => r.name.toLowerCase().includes("unrealised"))
+      .reduce((s, r) => s + r.normalBalance, 0) -
+      revenueRows
+        .filter((r) => r.name.toLowerCase().includes("unrealised"))
+        .reduce((s, r) => s + r.normalBalance, 0),
+    precision,
+  );
+  const deltaAsset = (pred: (a: AccountRow) => boolean) => {
+    let diff = 0;
+    for (const a of sortedAccounts) {
+      if (a.classification !== "asset" || !pred(a)) continue;
+      diff += (closingBalByAcct.get(a.id) || 0) - (priorBalByAcct.get(a.id) || 0);
+    }
+    return roundHalfUp(-diff, precision); // increase in asset = cash outflow
+  };
+  const deltaLiability = (pred: (a: AccountRow) => boolean) => {
+    let diff = 0;
+    for (const a of sortedAccounts) {
+      if (a.classification !== "liability" || !pred(a)) continue;
+      diff += (closingBalByAcct.get(a.id) || 0) - (priorBalByAcct.get(a.id) || 0);
+    }
+    return roundHalfUp(diff, precision); // increase in liability = cash inflow
+  };
+
+  const wcReceivables = deltaAsset((a) => !isNonCurrentAsset(a) && !isCashLikeAccount(a) && isReceivableAccount(a));
+  const wcPrepayments = deltaAsset((a) => !isNonCurrentAsset(a) && !isCashLikeAccount(a) && isPrepaymentAccount(a));
+  const wcOtherCurrAssets = deltaAsset(
+    (a) => !isNonCurrentAsset(a) && !isCashLikeAccount(a) && !isReceivableAccount(a) && !isPrepaymentAccount(a),
+  );
+  const wcAdvances = deltaLiability((a) => !isNonCurrentLiability(a) && isCustomerAdvanceAccount(a));
+  const wcPayrollLiab = deltaLiability((a) => !isNonCurrentLiability(a) && isPayrollLiabilityAccount(a));
+  const wcOtherCurrLiab = deltaLiability(
+    (a) =>
+      !isNonCurrentLiability(a) &&
+      !isCustomerAdvanceAccount(a) &&
+      !isPayrollLiabilityAccount(a) &&
+      !a.account_name.toLowerCase().includes("loan") &&
+      !a.account_name.toLowerCase().includes("borrowing"),
+  );
+
+  const cashFlowIndirectRows: CashFlowIndirectRow[] = [
+    { section: "profit", label: "Net profit / (loss) for the period", amount: netProfitPeriod },
+    { section: "non_cash", label: "Add back: Depreciation & amortisation (non-cash)", amount: deprExpensePeriod },
+    { section: "non_cash", label: "Unrealised foreign exchange adjustments", amount: unrealisedFxPeriod },
+    { section: "working_capital", label: "(Increase) / decrease in receivables (net of provision)", amount: wcReceivables },
+    { section: "working_capital", label: "(Increase) / decrease in prepayments", amount: wcPrepayments },
+    ...(Math.abs(wcOtherCurrAssets) >= 0.005
+      ? [{ section: "working_capital" as const, label: "(Increase) / decrease in other current assets", amount: wcOtherCurrAssets }]
+      : []),
+    { section: "working_capital", label: "Increase / (decrease) in customer advances (unearned revenue)", amount: wcAdvances },
+    { section: "working_capital", label: "Increase / (decrease) in payroll & statutory payables", amount: wcPayrollLiab },
+    { section: "working_capital", label: "Increase / (decrease) in trade payables & accrued expenses", amount: wcOtherCurrLiab },
+  ];
+  const indirectOperatingCash = roundHalfUp(
+    cashFlowIndirectRows.reduce((s, r) => s + r.amount, 0),
+    precision,
+  );
+  const indirectVsDirectVariance = roundHalfUp(indirectOperatingCash - operatingCash, precision);
+
+  // =========================================================================
+  // IAS 1 STATEMENT OF CHANGES IN EQUITY (MULTI-COLUMN ROLL-FORWARD)
+  // =========================================================================
+  const allEquityAccounts = sortedAccounts.filter((a) => a.classification === "equity");
+  const equityTransactions: EquityTransactionRow[] = [];
+  const eqOpening = {
+    partner_capital: 0,
+    partner_current: 0,
+    partner_drawings: 0,
+    retained_earnings: 0,
+    other_reserve: 0,
+  };
+  const eqAdditions = new Map<string, number>();
+  const eqReductions = new Map<string, number>();
+
+  for (const ea of allEquityAccounts) {
+    const b = classifyEquityBucket(ea);
+    const open = roundHalfUp(priorBalByAcct.get(ea.id) || 0, precision);
+    eqOpening[b] = roundHalfUp(eqOpening[b] + open, precision);
+    eqAdditions.set(ea.id, 0);
+    eqReductions.set(ea.id, 0);
+  }
+
+  const eqCapitalInjected = { val: 0 };
+  const eqCapitalWithdrawn = { val: 0 };
+  const eqCurrentAlloc = { val: 0 };
+  const eqDrawingsPeriod = { val: 0 };
+  const eqRetainedAdj = { val: 0 };
+  const eqOciReserve = { val: 0 };
+
+  for (const j of postedInPeriod) {
+    const jLines = [...(linesByJournal.get(j.id) || [])].sort((a, b) => a.line_no - b.line_no);
+    for (const l of jLines) {
+      const a = accountMap.get(l.account_id);
+      if (!a || a.classification !== "equity") continue;
+      const dr = roundHalfUp(Number(l.debit || 0), precision);
+      const cr = roundHalfUp(Number(l.credit || 0), precision);
+      const impact = roundHalfUp(cr - dr, precision);
+      const bucket = classifyEquityBucket(a);
+
+      eqAdditions.set(a.id, roundHalfUp((eqAdditions.get(a.id) || 0) + cr, precision));
+      eqReductions.set(a.id, roundHalfUp((eqReductions.get(a.id) || 0) + dr, precision));
+
+      if (bucket === "partner_capital") {
+        if (impact >= 0) eqCapitalInjected.val = roundHalfUp(eqCapitalInjected.val + impact, precision);
+        else eqCapitalWithdrawn.val = roundHalfUp(eqCapitalWithdrawn.val + impact, precision);
+      } else if (bucket === "partner_current") {
+        eqCurrentAlloc.val = roundHalfUp(eqCurrentAlloc.val + impact, precision);
+      } else if (bucket === "partner_drawings") {
+        eqDrawingsPeriod.val = roundHalfUp(eqDrawingsPeriod.val + impact, precision);
+      } else if (bucket === "other_reserve") {
+        eqOciReserve.val = roundHalfUp(eqOciReserve.val + impact, precision);
+      } else {
+        eqRetainedAdj.val = roundHalfUp(eqRetainedAdj.val + impact, precision);
+      }
+
+      equityTransactions.push({
+        journalId: j.id,
+        journalNo: j.journal_no,
+        entryDate: j.entry_date,
+        accountCode: a.account_code,
+        accountName: a.account_name,
+        bucket,
+        narration: j.narration,
+        memo: l.memo || "",
+        debit: dr,
+        credit: cr,
+        equityImpact: impact,
+        fxLabel: formatFxBadge(j, reportingCurrency),
+      });
+    }
+  }
+
+  const makeEqRow = (
+    label: string,
+    kind: EquityRollForwardRow["kind"],
+    cols: Partial<Record<"cap" | "cur" | "drw" | "ret" | "res", number>>,
+  ): EquityRollForwardRow => {
+    const partnerCapital = roundHalfUp(cols.cap || 0, precision);
+    const partnerCurrent = roundHalfUp(cols.cur || 0, precision);
+    const partnerDrawings = roundHalfUp(cols.drw || 0, precision);
+    const retainedEarnings = roundHalfUp(cols.ret || 0, precision);
+    const otherReserves = roundHalfUp(cols.res || 0, precision);
+    return {
+      label,
+      kind,
+      partnerCapital,
+      partnerCurrent,
+      partnerDrawings,
+      retainedEarnings,
+      otherReserves,
+      total: roundHalfUp(
+        partnerCapital + partnerCurrent + partnerDrawings + retainedEarnings + otherReserves,
+        precision,
+      ),
+    };
+  };
+
+  const openRetainedTotal = roundHalfUp(eqOpening.retained_earnings + priorUnclosedEarnings, precision);
+  const openingEquityRow = makeEqRow(
+    from ? `Opening balance at ${from}` : "Opening balance at inception",
+    "opening",
+    {
+      cap: eqOpening.partner_capital,
+      cur: eqOpening.partner_current,
+      drw: eqOpening.partner_drawings,
+      ret: openRetainedTotal,
+      res: eqOpening.other_reserve,
+    },
+  );
+  const profitRow = makeEqRow("Profit / (loss) for the period (from Income Statement)", "movement", {
+    ret: netProfitPeriod,
+  });
+  const ociRow = makeEqRow("Other comprehensive income / reserve movements", "movement", {
+    res: eqOciReserve.val,
+  });
+  const totalCompIncomeRow = makeEqRow("Total comprehensive income for the period", "subtotal", {
+    ret: netProfitPeriod,
+    res: eqOciReserve.val,
+  });
+  const capContribRow = makeEqRow("Partner / owner capital contributions", "movement", {
+    cap: eqCapitalInjected.val,
+  });
+  const capWithdrawRow = makeEqRow("Partner capital reductions / redemptions", "movement", {
+    cap: eqCapitalWithdrawn.val,
+  });
+  const drawingsRow = makeEqRow("Partner drawings / distributions", "movement", {
+    drw: eqDrawingsPeriod.val,
+  });
+  const allocationsRow = makeEqRow("Partner current & retained earnings transfers / allocations", "movement", {
+    cur: eqCurrentAlloc.val,
+    ret: eqRetainedAdj.val,
+  });
+  const closingEquityRow = makeEqRow(
+    to ? `Closing balance as at ${to}` : "Closing balance (all posted entries)",
+    "closing",
+    {
+      cap: eqOpening.partner_capital + eqCapitalInjected.val + eqCapitalWithdrawn.val,
+      cur: eqOpening.partner_current + eqCurrentAlloc.val,
+      drw: eqOpening.partner_drawings + eqDrawingsPeriod.val,
+      ret: openRetainedTotal + netProfitPeriod + eqRetainedAdj.val,
+      res: eqOpening.other_reserve + eqOciReserve.val,
+    },
+  );
+
+  const equityRollForward: EquityRollForwardRow[] = [
+    openingEquityRow,
+    profitRow,
+    ociRow,
+    totalCompIncomeRow,
+    capContribRow,
+    ...(Math.abs(eqCapitalWithdrawn.val) >= 0.005 ? [capWithdrawRow] : []),
+    drawingsRow,
+    allocationsRow,
+    closingEquityRow,
+  ];
+
+  const equityAccountRollForward: EquityAccountSummaryRow[] = allEquityAccounts.map((ea) => {
+    const opening = roundHalfUp(priorBalByAcct.get(ea.id) || 0, precision);
+    const additions = roundHalfUp(eqAdditions.get(ea.id) || 0, precision);
+    const reductions = roundHalfUp(eqReductions.get(ea.id) || 0, precision);
+    const closing = roundHalfUp(closingBalByAcct.get(ea.id) || 0, precision);
+    return {
+      id: ea.id,
+      code: ea.account_code,
+      name: ea.account_name,
+      bucket: classifyEquityBucket(ea),
+      isContra: isContraAccount(ea),
+      opening,
+      additions,
+      reductions,
+      netChange: roundHalfUp(closing - opening, precision),
+      closing,
+    };
+  });
+
+  const equityVariance = roundHalfUp(closingEquityRow.total - totalEquityWithEarnings, precision);
+  const equityBalanced = Math.abs(equityVariance) < 0.005;
 
   // Class coverage
   const activeReviewed = input.accounts.filter((a) => a.is_active && a.is_reviewed);
@@ -652,7 +1351,7 @@ export function computeAccountingBooks(input: {
     },
     {
       name: "Accounting Equation (A = L + E)",
-      standard: "IFRS Framework",
+      standard: "IFRS / IAS 1",
       status: equationBalanced ? "verified" : "attention",
       detail: equationBalanced
         ? `Assets (${fmtMoney(totalAssets, precision)}) = Liabilities (${fmtMoney(totalLiabilities, precision)}) + Equity & Earnings (${fmtMoney(totalEquityWithEarnings, precision)}).`
@@ -665,6 +1364,14 @@ export function computeAccountingBooks(input: {
       detail: cashFlowBalanced
         ? `Closing Cash (${fmtMoney(closingCashComputed, precision)}) agrees exactly with Balance Sheet Cash & Bank accounts.`
         : `Cash Flow differs from Balance Sheet cash by ${fmtMoney(cashFlowVariance, precision)}.`,
+    },
+    {
+      name: "Changes in Equity ↔ Balance Sheet Tie-Out",
+      standard: "IAS 1.106",
+      status: equityBalanced ? "verified" : "attention",
+      detail: equityBalanced
+        ? `Closing Equity (${fmtMoney(closingEquityRow.total, precision)}) agrees exactly with Statement of Financial Position.`
+        : `Equity Statement differs from Balance Sheet equity by ${fmtMoney(equityVariance, precision)}.`,
     },
     {
       name: "Accrual & Matching Basis",
@@ -688,7 +1395,7 @@ export function computeAccountingBooks(input: {
     {
       name: "Multi-Currency FX Translation",
       standard: "IAS 21 / SMEs §30",
-      status: fxPolicyOk && fxJournalsDocumented && hasRoundingAcct ? "verified" : fxPolicyOk && fxJournalsDocumented ? "verified" : "attention",
+      status: fxPolicyOk && fxJournalsDocumented ? "verified" : "attention",
       detail: fxPolicyOk
         ? `Reporting currency ${reportingCurrency} (${(cfg.transaction_currencies || [reportingCurrency]).join(", ")}). ${fxJournalsCount} posted FX journal(s) documented.${hasRoundingAcct ? " Rounding account active." : " Tip: activate 6230 Rounding Adjustments for multi-line FX rounding."}`
         : "Complete FX source, date policy, and exchange-difference treatment.",
@@ -729,7 +1436,7 @@ export function computeAccountingBooks(input: {
     },
   ];
 
-  const booksInAgreement = tbBalanced && equationBalanced && cashFlowBalanced;
+  const booksInAgreement = tbBalanced && equationBalanced && cashFlowBalanced && equityBalanced;
 
   return {
     reportingCurrency,
@@ -759,29 +1466,53 @@ export function computeAccountingBooks(input: {
     currentAssetRows,
     nonCurrentAssetRows,
     liabilityRows,
+    currentLiabilityRows,
+    nonCurrentLiabilityRows,
     equityRows,
     totalCurrentAssets,
     totalNonCurrentAssets,
     totalAssets,
+    totalCurrentLiabilities,
+    totalNonCurrentLiabilities,
     totalLiabilities,
     totalEquityAccounts,
     totalEquityWithEarnings,
     totalLiabilitiesAndEquity,
     equationVariance,
     equationBalanced,
+    workingCapital,
+    currentRatio,
+    debtToEquityRatio,
     totalCashBalance,
     totalReceivables,
     totalCustomerAdvances,
+    totalPayrollLiabilities,
     ledgerByAccount,
     openingCash,
     cashFlowItems,
+    cashFlowDirectLines,
+    cashAccountBreakdown,
+    internalTransfers,
+    cashFlowIndirectRows,
+    indirectOperatingCash,
+    indirectVsDirectVariance,
     operatingCash,
     investingCash,
     financingCash,
+    fxEffectOnCash,
+    totalCashInflows,
+    totalCashOutflows,
     netCashChangePeriod,
     closingCashComputed,
     cashFlowVariance,
     cashFlowBalanced,
+    equityRollForward,
+    equityAccountRollForward,
+    equityTransactions,
+    openingEquityTotal: openingEquityRow.total,
+    closingEquityTotal: closingEquityRow.total,
+    equityVariance,
+    equityBalanced,
     classCounts,
     missingClasses,
     activeReviewedCount: activeReviewed.length,

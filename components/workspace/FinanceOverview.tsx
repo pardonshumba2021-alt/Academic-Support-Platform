@@ -12,6 +12,9 @@ import {
   ArrowLeftRight,
   ChartNoAxesCombined,
   AlertTriangle,
+  BadgeDollarSign,
+  Package,
+  Scale,
 } from "lucide-react";
 import { fmtMoney } from "@/lib/accounting/engine";
 
@@ -372,6 +375,18 @@ export default function FinanceOverview({
             href: "/finance/expenses",
           },
           {
+            icon: BadgeDollarSign,
+            title: "Monthly Payroll & Employees",
+            text: "Employee register, platform RBAC access linking, monthly runs, PDF payslips, GL journals & all-format import/export.",
+            href: "/finance/payroll",
+          },
+          {
+            icon: Package,
+            title: "Fixed & Business Asset Register",
+            text: "Non-Current & Current assets, IAS 16 monthly depreciation, employee custodians & CSV/PDF/XLSX import/export.",
+            href: "/finance/assets",
+          },
+          {
             icon: ArrowLeftRight,
             title: "Reconciliation & tie-out",
             text: "Bank & mobile-wallet statement matching plus unposted sub-ledger clearance.",
@@ -380,20 +395,26 @@ export default function FinanceOverview({
           {
             icon: BookOpenCheck,
             title: "General Ledger & Trial Balance",
-            text: "Chronological running account ledgers, Trial Balance, and 10 live accounting concept checks.",
+            text: "Chronological running account ledgers, Trial Balance, and 11 live accounting concept checks.",
             href: "/finance/ledger",
           },
           {
             icon: ChartNoAxesCombined,
-            title: "Balance Sheet & Cash Flow",
-            text: "Statement of Financial Position, Income Statement tie-in, and IAS 7 direct Cash Flows.",
+            title: "Balance Sheet (IAS 1)",
+            text: "Classified Current & Non-Current Assets and Liabilities, ratios, and Asset Register NBV tie-out.",
             href: "/finance/balance-sheet",
           },
           {
             icon: ArrowRight,
             title: "Cash Flow (IAS 7)",
-            text: "Operating, Investing & Financing movements reconciled directly to Balance Sheet cash.",
+            text: "Direct & indirect operating, investing, financing, FX effects, per-wallet roll-forward & underlying cash lines.",
             href: "/finance/cash-flow",
+          },
+          {
+            icon: Scale,
+            title: "Changes in Equity (IAS 1.106)",
+            text: "Multi-column equity roll-forward for Partner Capital, Current Accounts, Drawings, Retained Earnings & Reserves.",
+            href: "/finance/equity",
           },
           {
             icon: PrinterIcon,

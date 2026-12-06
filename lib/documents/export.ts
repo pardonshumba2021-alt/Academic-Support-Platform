@@ -6,6 +6,7 @@ import {
   uniquePhones,
   type DocumentBrand,
 } from "./brand";
+export { downloadXlsx, buildXlsxBytes, type XlsxSheet } from "./xlsx";
 
 export type PrintableTable = {
   caption?: string;
@@ -768,3 +769,66 @@ export function formatMoneyLabel(amount: unknown, currency?: unknown): string {
   if (!Number.isFinite(n)) return `${cur} ${String(amount)}`;
   return `${cur} ${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+/** Download structured UTF-8 JSON for backups, accounting APIs, or external audits. */
+export function downloadJson(filenameBase: string, payload: unknown) {
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
+  triggerBlobDownload(blob, sanitizeFilename(filenameBase, "json"));
+}
+
+/** Download Tab-Separated Values (.tsv) compatible with banking portals & ERPs. */
+export function downloadTsv(
+  filenameBase: string,
+  headers: string[],
+  rows: (string | number | boolean | null | undefined)[][],
+) {
+  const cleanCell = (v: unknown) => {
+    const s = String(v ?? "").replace(/[\t\r\n]+/g, " ").trim();
+    return /^[=+\-@]/.test(s) ? `'${s}` : s;
+  };
+  const lines = [
+    headers.map(cleanCell).join("\t"),
+    ...rows.map((r) => r.map(cleanCell).join("\t")),
+  ];
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {
+    type: "text/tab-separated-values;charset=utf-8;",
+  });
+  triggerBlobDownload(blob, sanitizeFilename(filenameBase, "tsv"));
+}
+
+/** Download standalone self-contained HTML report with embedded ASP letterhead styles. */
+export function downloadHtmlDocument(doc: PrintableDocument) {
+  const html = buildPrintableHtml(doc);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+  triggerBlobDownload(blob, sanitizeFilename(doc.filename, "html"));
+}
+
+/** Download structured XML (e.g. bank/statutory payroll archive). */
+export function downloadXml(filenameBase: string, rootTag: string, rows: Record<string, unknown>[], meta?: Record<string, string>) {
+  const esc = (v: unknown) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  const tag = (k: string) => k.replace(/[^a-zA-Z0-9_-]/g, "_").replace(/^([^a-zA-Z_])/, "_$1");
+  const metaXml = meta
+    ? `  <meta>\n${Object.entries(meta)
+        .map(([k, v]) => `    <${tag(k)}>${esc(v)}</${tag(k)}>`)
+        .join("\n")}\n  </meta>\n`
+    : "";
+  const itemsXml = rows
+    .map(
+      (r) =>
+        `  <record>\n${Object.entries(r)
+          .map(([k, v]) => `    <${tag(k)}>${esc(v)}</${tag(k)}>`)
+          .join("\n")}\n  </record>`,
+    )
+    .join("\n");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<${tag(rootTag)}>\n${metaXml}${itemsXml}\n</${tag(rootTag)}>\n`;
+  const blob = new Blob([xml], { type: "application/xml;charset=utf-8;" });
+  triggerBlobDownload(blob, sanitizeFilename(filenameBase, "xml"));
+}
+

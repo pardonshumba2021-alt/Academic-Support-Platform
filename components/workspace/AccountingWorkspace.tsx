@@ -32,6 +32,7 @@ import {
 import {
   fmtMoney,
   formatFxBadge,
+  formatSubClassLabel,
   roundHalfUp,
   translateAmount,
   type AccountClass,
@@ -292,11 +293,17 @@ export default function AccountingWorkspace({
 
   // --- Exports ---
   const exportAccounts = (kind: "pdf" | "csv" | "excel") => {
-    const headers = ["Code", "Account", "Class", "Intended Use", "Review", "Active"];
+    const headers = ["Code", "Account", "Class", "Sub-Class (Current / Non-Current)", "Intended Use", "Review", "Active"];
     const rows = accounts.map((a) => [
       a.account_code || "",
       a.account_name || "",
       a.classification || "",
+      formatSubClassLabel({
+        classification: a.classification || "asset",
+        account_name: a.account_name || "",
+        account_code: a.account_code || "",
+        sub_classification: a.sub_classification || null,
+      }),
       a.intended_use || "",
       a.is_reviewed ? "Reviewed" : "Pending",
       a.is_active ? "Active" : "Inactive",
@@ -589,6 +596,7 @@ export default function AccountingWorkspace({
       account_code: f.get("account_code"),
       account_name: f.get("account_name"),
       classification: f.get("classification"),
+      sub_classification: f.get("sub_classification") || null,
       intended_use: f.get("intended_use"),
       review_note: f.get("review_note"),
       is_reviewed: f.get("is_reviewed") === "on",
@@ -611,6 +619,7 @@ export default function AccountingWorkspace({
           account_code: a.account_code,
           account_name: a.account_name,
           classification: a.classification,
+          sub_classification: a.sub_classification || null,
           intended_use: a.intended_use,
           review_note: a.review_note || `Reviewed and activated by owner on ${stamp}`,
           is_reviewed: true,
@@ -1165,6 +1174,7 @@ export default function AccountingWorkspace({
                   <th>CODE</th>
                   <th>ACCOUNT</th>
                   <th>CLASS</th>
+                  <th>SUB-CLASS</th>
                   <th>INTENDED USE</th>
                   <th>REVIEW</th>
                   <th>ACTIVE</th>
@@ -1172,11 +1182,23 @@ export default function AccountingWorkspace({
                 </tr>
               </thead>
               <tbody>
-                {visibleAccounts.map((a) => (
+                {visibleAccounts.map((a) => {
+                  const subLabel = formatSubClassLabel({
+                    classification: a.classification || "asset",
+                    account_name: a.account_name || "",
+                    account_code: a.account_code || "",
+                    sub_classification: a.sub_classification || null,
+                  });
+                  return (
                   <tr key={a.id}>
                     <td className="table-id">{a.account_code}</td>
                     <td><strong>{a.account_name}</strong></td>
                     <td><span className="badge neutral">{a.classification}</span></td>
+                    <td>
+                      <span className={`badge ${subLabel === "Non-Current" ? "amber" : subLabel === "Current" ? "blue" : "neutral"}`}>
+                        {subLabel}
+                      </span>
+                    </td>
                     <td style={{ whiteSpace: "normal", minWidth: 200 }}>{a.intended_use}</td>
                     <td>
                       <span className={`badge ${a.is_reviewed ? "" : "amber"}`}>
@@ -1214,10 +1236,11 @@ export default function AccountingWorkspace({
                       </td>
                     )}
                   </tr>
-                ))}
+                  );
+                })}
                 {!visibleAccounts.length && (
                   <tr>
-                    <td colSpan={owner ? 7 : 6}>
+                    <td colSpan={owner ? 8 : 7}>
                       <div className="empty-state">
                         <h3>
                           {classFilter === "all"
@@ -1297,11 +1320,68 @@ export default function AccountingWorkspace({
                   <select
                     name="classification"
                     value={account.classification || "asset"}
-                    onChange={(e) => setAccount({ ...account, classification: e.target.value })}
+                    onChange={(e) => {
+                      const nextCls = e.target.value;
+                      const defaultSub =
+                        nextCls === "asset" || nextCls === "liability"
+                          ? "current"
+                          : nextCls === "equity"
+                            ? "retained_earnings"
+                            : nextCls === "revenue"
+                              ? "operating_revenue"
+                              : "operating_expense";
+                      setAccount({ ...account, classification: nextCls, sub_classification: defaultSub });
+                    }}
                   >
                     {["asset", "liability", "equity", "revenue", "expense"].map((x) => (
                       <option key={x}>{x}</option>
                     ))}
+                  </select>
+                </Field>
+                <Field label="Sub-classification (IAS 1)">
+                  <select
+                    name="sub_classification"
+                    value={account.sub_classification || ""}
+                    onChange={(e) => setAccount({ ...account, sub_classification: e.target.value })}
+                  >
+                    <option value="">Auto-detect</option>
+                    {(account.classification || "asset") === "asset" && (
+                      <>
+                        <option value="current">Current Asset (≤ 12 months)</option>
+                        <option value="non_current">Non-Current Asset (&gt; 12 months / Fixed)</option>
+                      </>
+                    )}
+                    {account.classification === "liability" && (
+                      <>
+                        <option value="current">Current Liability (due ≤ 12 months)</option>
+                        <option value="non_current">Non-Current Liability (due &gt; 12 months)</option>
+                      </>
+                    )}
+                    {account.classification === "equity" && (
+                      <>
+                        <option value="partner_capital">Partner / Owner Capital</option>
+                        <option value="partner_current">Partner Current Account</option>
+                        <option value="partner_drawings">Partner Drawings (Contra-Equity)</option>
+                        <option value="retained_earnings">Retained Earnings</option>
+                        <option value="other_reserve">Reserve / OCI (FX / Revaluation)</option>
+                      </>
+                    )}
+                    {account.classification === "revenue" && (
+                      <>
+                        <option value="operating_revenue">Operating Revenue</option>
+                        <option value="other_income">Other Income / FX Gains</option>
+                        <option value="contra_revenue">Contra-Revenue (Discounts / Waivers)</option>
+                      </>
+                    )}
+                    {account.classification === "expense" && (
+                      <>
+                        <option value="direct_cost">Direct Cost of Delivery</option>
+                        <option value="payroll_expense">Payroll &amp; Staff Expense</option>
+                        <option value="operating_expense">Operating &amp; Admin Expense</option>
+                        <option value="depreciation">Depreciation &amp; Amortisation</option>
+                        <option value="finance_fx_cost">Finance, Bank, IMTT &amp; FX Cost</option>
+                      </>
+                    )}
                   </select>
                 </Field>
                 <Field label="Intended use" wide>

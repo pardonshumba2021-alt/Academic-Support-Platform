@@ -23,6 +23,9 @@ import {
   Clock,
   AlertTriangle,
   Bell,
+  Package,
+  Scale,
+  BadgeDollarSign,
 } from "lucide-react";
 
 export type WorkspaceKind =
@@ -49,6 +52,8 @@ export const founderNav = [
     items: [
       { href: "/admin/manage", label: "Control centre", icon: SlidersHorizontal },
       { href: "/finance", label: "Finance centre", icon: Wallet },
+      { href: "/finance/payroll", label: "Payroll & employees", icon: BadgeDollarSign },
+      { href: "/finance/assets", label: "Asset register", icon: Package },
       { href: "/finance/reports", label: "Reports & exports", icon: ChartNoAxesCombined },
       { href: "/admin/accounting", label: "Accounting & approvals", icon: Landmark },
       { href: "/admin/services", label: "Service catalogue", icon: BookOpen },
@@ -75,6 +80,8 @@ export const financeNav = [
       { href: "/finance/invoices", label: "Invoices", icon: Receipt },
       { href: "/finance/receipts", label: "Receipts & payments", icon: Wallet },
       { href: "/finance/expenses", label: "Expenses & payables", icon: Landmark },
+      { href: "/finance/payroll", label: "Payroll & employees", icon: BadgeDollarSign },
+      { href: "/finance/assets", label: "Asset register", icon: Package },
       { href: "/finance/accounting", label: "Accounting controls & journals", icon: BookOpenCheck },
     ],
   },
@@ -82,8 +89,9 @@ export const financeNav = [
     label: "BOOKS & CONTROLS",
     items: [
       { href: "/finance/ledger", label: "General ledger", icon: BookOpenCheck },
-      { href: "/finance/cash-flow", label: "Cash flow", icon: ChartNoAxesCombined },
       { href: "/finance/balance-sheet", label: "Balance sheet", icon: Landmark },
+      { href: "/finance/cash-flow", label: "Cash flow (IAS 7)", icon: ChartNoAxesCombined },
+      { href: "/finance/equity", label: "Changes in equity", icon: Scale },
       { href: "/finance/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
       { href: "/finance/reports", label: "Reports centre", icon: FileText },
       { href: "/finance/notifications", label: "Notifications", icon: Bell },
@@ -116,6 +124,7 @@ export const staffNav = (kind: WorkspaceKind) => [
       kind === "reviewer"
         ? [
             { href: "/reviewer", label: "Review queue", icon: ListChecks },
+            { href: "/manage/payslips", label: "My payslips", icon: BadgeDollarSign },
             { href: "/reviewer/notifications", label: "Notifications", icon: Bell },
           ]
         : [
@@ -124,6 +133,7 @@ export const staffNav = (kind: WorkspaceKind) => [
             { href: "/tutor/schedule", label: "Schedule", icon: CalendarDays },
             { href: "/tutor/time-log", label: "Time log", icon: Clock },
             { href: "/tutor/escalations", label: "Escalations", icon: AlertTriangle },
+            { href: "/manage/payslips", label: "My payslips", icon: BadgeDollarSign },
           ],
   },
 ];
@@ -133,6 +143,7 @@ export const employeeNav = [
     label: "EMPLOYEE WORKSPACE",
     items: [
       { href: "/manage", label: "Authorised controls", icon: ShieldCheck },
+      { href: "/manage/payslips", label: "My payslips", icon: BadgeDollarSign },
       { href: "/manage/notifications", label: "Notifications", icon: Bell },
     ],
   },

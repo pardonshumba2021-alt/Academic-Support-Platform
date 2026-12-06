@@ -8,8 +8,12 @@ export default async function Page() {
   const { supabase, profile } = await workspaceAccess(ALL_ROLES);
   const { data: caps, error } = await supabase.rpc("workspace_my_capabilities");
   const permittedModules = Object.entries(modules).filter(([, m]) => caps?.[m.permission]);
+  const canPayroll = ["owner", "admin", "finance", "hr"].includes(profile.role);
+  const canAssets = ["owner", "admin", "finance", "operations", "auditor", "it_support"].includes(profile.role);
   const hasAny =
     permittedModules.length > 0 ||
+    canPayroll ||
+    canAssets ||
     Boolean(caps?.configuration) ||
     Boolean(caps?.owner) ||
     Boolean(caps?.governance);
@@ -26,13 +30,20 @@ export default async function Page() {
           Apply the editable-management migration before using these controls.
         </p>
       ) : !hasAny ? (
-        <div className="panel panel-body">
-          <div className="empty-state">
-            <h3>No delegated management permissions</h3>
-            <p>
-              Your account role currently has no management capabilities enabled. An active owner
-              can assign capabilities in the owner control centre if needed.
-            </p>
+        <div className="module-grid">
+          <Link href="/manage/payslips" className="panel module-card">
+            <h2>My Payslips</h2>
+            <p>View and download branded PDF copies of your approved and paid monthly payslips.</p>
+            <span className="text-link">View payslips →</span>
+          </Link>
+          <div className="panel panel-body">
+            <div className="empty-state">
+              <h3>No delegated management permissions</h3>
+              <p>
+                Your account role currently has no management capabilities enabled. An active owner
+                can assign capabilities in the owner control centre if needed.
+              </p>
+            </div>
           </div>
         </div>
       ) : (
@@ -61,6 +72,25 @@ export default async function Page() {
               <span className="text-link">Manage access →</span>
             </Link>
           )}
+          {canPayroll && (
+            <Link href="/manage/payroll" className="panel module-card">
+              <h2>Monthly Payroll &amp; Employees</h2>
+              <p>Manage employee records, run monthly payroll, generate payslips, and export/import in all formats.</p>
+              <span className="text-link">Open payroll hub →</span>
+            </Link>
+          )}
+          {canAssets && (
+            <Link href="/manage/assets" className="panel module-card">
+              <h2>Fixed &amp; Business Asset Register</h2>
+              <p>Track Non-Current &amp; Current assets, depreciation schedules, custodians, and CSV/PDF exports.</p>
+              <span className="text-link">Open asset register →</span>
+            </Link>
+          )}
+          <Link href="/manage/payslips" className="panel module-card">
+            <h2>My Payslips</h2>
+            <p>View and download branded PDF copies of your approved and paid monthly payslips.</p>
+            <span className="text-link">View payslips →</span>
+          </Link>
           {caps?.governance && (
             <Link href="/manage/history" className="panel module-card">
               <h2>Change history</h2>
