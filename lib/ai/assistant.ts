@@ -1538,9 +1538,10 @@ export function generateAssistantReply(
     ])
   ) {
     const address = String(ctx.business?.address || "").trim();
-    const markets = String(
-      ctx.business?.target_markets || "Contact the partnership for current availability.",
-    ).trim();
+    const rawMarkets = String(ctx.business?.target_markets || "").trim();
+    const markets = /^contact the partnership for current availability\.?$/i.test(rawMarkets)
+      ? ""
+      : rawMarkets;
     const structure = String(ctx.business?.structure || "").trim();
     const languages = String(ctx.business?.languages || "English").trim();
     const canonical = safeHttpUrl(ctx.business?.canonical_url);
@@ -1555,7 +1556,7 @@ export function generateAssistantReply(
         `• **Platform name:** ${brandName}${legalName !== brandName ? ` (${legalName})` : ""}\n` +
         `${structure ? `• **Business structure:** ${structure}\n` : ""}` +
         `${address ? `• **Physical address:** ${address}\n` : ""}` +
-        `• **Markets & availability:** ${markets}\n` +
+        `${markets ? `• **Markets & jurisdiction:** ${markets}\n` : ""}` +
         `• **Delivery:** Online learning support with flexible time-zone scheduling (default **Africa/Harare**)${inPersonCount > 0 ? `; selected tutoring & O/A Level services also offer **Online / In-person** support` : ""}.\n` +
         `• **Service language:** ${languages} *(contact the co-founders if you need help in another language)*.\n` +
         `• **Accepted currencies:** ${ctx.payments?.currencies || "USD, ZWG (ZiG), ZAR, EUR, GBP"}.` +

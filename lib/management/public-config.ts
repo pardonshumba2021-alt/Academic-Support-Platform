@@ -20,7 +20,7 @@ const defaults: PublicConfig = {
     legal_name: "Academic Support Platform",
     structure: "Partnership details pending owner confirmation",
     address: "55 Beeston Avenue, Mandara Harare Zimbabwe",
-    target_markets: "Contact the partnership for current availability.",
+    target_markets: "",
     public_email: "",
     phone: "",
     whatsapp: "",
@@ -137,6 +137,13 @@ export async function publicConfig(): Promise<PublicConfig> {
       if (row?.key in result && row.value && typeof row.value === "object") {
         result[row.key] = { ...result[row.key], ...row.value };
       }
+    }
+    if (
+      /^contact the partnership for current availability\.?$/i.test(
+        String(result.business?.target_markets || "").trim(),
+      )
+    ) {
+      result.business.target_markets = "";
     }
     return result;
   } catch {

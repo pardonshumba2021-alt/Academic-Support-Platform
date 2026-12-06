@@ -36,8 +36,8 @@ export default async function Page() {
       <h1 className="text-3xl md:text-4xl font-bold text-navy mt-1">Contact {contactName}</h1>
       <p className="text-slate-600 mt-3 max-w-3xl public-copy">
         Reach either of our co-founders directly via WhatsApp, phone, or email for tutoring
-        enquiries, research guidance, written quotations, or payment confirmation.{" "}
-        {b.target_markets}
+        enquiries, research guidance, written quotations, or payment confirmation.
+        {String(b.target_markets || "").trim() ? ` ${String(b.target_markets).trim()}` : ""}
       </p>
 
       {String(b.address || "").trim() && (

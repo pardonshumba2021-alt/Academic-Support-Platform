@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, ChevronDown } from "lucide-react";
+import { Menu, X, ChevronDown, Download } from "lucide-react";
 import SocialLinksRow, { validSocialEntries } from "./SocialLinks";
+
+const REMOVED_AVAILABILITY_RE = /^contact the partnership for current availability\.?$/i;
 
 const PRIMARY_LINKS = [
   { href: "/", label: "Home" },
@@ -19,6 +21,7 @@ const MORE_LINKS = [
   { href: "/testimonials", label: "Testimonials", desc: "Verified student feedback" },
   { href: "/plagiarism-checker", label: "Plagiarism Checker", desc: "Status & citation guidance" },
   { href: "/integrity-policy", label: "Integrity Policy", desc: "Authorship & ethics standard" },
+  { href: "/download", label: "Download App", desc: "Install on Android, iOS, Windows & macOS", isDownload: true },
 ];
 
 const ALL_MOBILE_LINKS = [
@@ -31,6 +34,7 @@ const ALL_MOBILE_LINKS = [
   { href: "/testimonials", label: "Testimonials" },
   { href: "/plagiarism-checker", label: "Plagiarism Checker" },
   { href: "/contact", label: "Contact" },
+  { href: "/download", label: "Download App", isDownload: true },
 ];
 
 export default function Header({
@@ -88,24 +92,31 @@ export default function Header({
     };
   }, [moreOpen]);
 
-  const availabilityText =
-    String(business?.target_markets || "").trim() ||
-    "Contact the partnership for current availability.";
+  const rawAvailability = String(business?.target_markets || "").trim();
+  const availabilityText = REMOVED_AVAILABILITY_RE.test(rawAvailability) ? "" : rawAvailability;
   const languagesText = String(business?.languages || "English").trim() || "English";
 
   return (
-    <header className="sticky top-0 z-40 bg-navy text-white border-b border-white/10 shadow-sm">
+    <header className="sticky top-0 z-40 bg-navy text-white border-b border-white/10 shadow-sm asp-safe-top">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
 
-      {/* Quiet announcement strip — upper-right intentionally kept uncluttered & PWA window-controls safe */}
-      <div className="bg-navy-dark border-b border-white/10 text-[11px] leading-tight asp-safe-top asp-titlebar-strip flex items-center">
+      {/* Quiet utility / PWA window-controls-overlay strip — hidden on mobile when empty */}
+      <div
+        className={`bg-navy-dark border-b border-white/10 text-[11px] leading-tight asp-titlebar-strip items-center ${
+          availabilityText ? "flex" : "hidden sm:flex"
+        }`}
+      >
         <div className="mx-auto w-full max-w-7xl asp-titlebar-inner py-1.5 flex items-center gap-3 min-w-0">
-          <p className="text-white/75 truncate">{availabilityText}</p>
-          <span className="hidden sm:inline text-white/25" aria-hidden="true">
-            •
-          </span>
+          {availabilityText && (
+            <>
+              <p className="text-white/75 truncate">{availabilityText}</p>
+              <span className="hidden sm:inline text-white/25" aria-hidden="true">
+                •
+              </span>
+            </>
+          )}
           <span className="hidden sm:inline text-white/60 whitespace-nowrap">
             Language: {languagesText}
           </span>
@@ -226,6 +237,7 @@ export default function Header({
               >
                 {MORE_LINKS.map((item) => {
                   const active = isActive(item.href);
+                  const isDownload = "isDownload" in item && item.isDownload;
                   return (
                     <Link
                       key={item.href}
@@ -233,11 +245,16 @@ export default function Header({
                       role="menuitem"
                       onClick={() => setMoreOpen(false)}
                       className={`block px-4 py-2.5 transition-colors ${
+                        isDownload ? "mt-1 border-t border-slate-100 pt-2.5" : ""
+                      } ${
                         active ? "bg-teal/10 text-navy" : "hover:bg-slate-50 text-navy"
                       }`}
                     >
-                      <span className="block text-sm font-semibold leading-tight">
-                        {item.label}
+                      <span className="flex items-center gap-2 text-sm font-semibold leading-tight">
+                        {isDownload && (
+                          <Download className="w-4 h-4 text-teal shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{item.label}</span>
                       </span>
                       <span className="block text-xs text-slate-500 mt-0.5">{item.desc}</span>
                     </Link>
@@ -295,22 +312,26 @@ export default function Header({
       {/* Mobile navigation drawer */}
       {open && (
         <nav
-          className="lg:hidden bg-navy-light border-t border-white/10 asp-safe-x asp-safe-bottom pt-3 pb-5 flex flex-col gap-1"
+          className="lg:hidden bg-navy-light border-t border-white/10 asp-safe-x asp-safe-bottom pt-2.5 pb-5 max-h-[calc(100dvh-4.25rem)] overflow-y-auto flex flex-col gap-0.5"
           aria-label="Mobile"
         >
           {ALL_MOBILE_LINKS.map((l) => {
             const active = isActive(l.href);
+            const isDownload = "isDownload" in l && l.isDownload;
             return (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setOpen(false)}
-                className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   active ? "bg-white/10 text-amber" : "text-white/90 hover:bg-white/5"
                 }`}
               >
-                {l.label}
+                {isDownload && (
+                  <Download className="w-4 h-4 text-amber shrink-0" aria-hidden="true" />
+                )}
+                <span>{l.label}</span>
               </Link>
             );
           })}

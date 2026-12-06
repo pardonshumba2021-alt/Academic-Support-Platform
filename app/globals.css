@@ -33,6 +33,11 @@ body { @apply bg-white text-slate-800 antialiased; }
   -webkit-app-region: drag;
   app-region: drag;
 }
+@media (display-mode: window-controls-overlay) {
+  .asp-titlebar-strip {
+    display: flex !important;
+  }
+}
 .asp-titlebar-inner {
   padding-left: max(1rem, env(titlebar-area-x, 0px), var(--asp-safe-left, 0px));
   padding-right: max(

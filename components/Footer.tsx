@@ -193,7 +193,7 @@ export default function Footer({
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/60">
         © {new Date().getFullYear()} {displayName.toUpperCase()} •{" "}
         {business?.structure || "Partnership"} •{" "}
-        {business?.target_markets || "Learning support worldwide"}
+        {String(business?.target_markets || "").trim() || "Learning support worldwide"}
       </div>
     </footer>
   );

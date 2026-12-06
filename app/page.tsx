@@ -557,7 +557,10 @@ export default async function Home() {
             <div className="space-y-1.5 max-w-2xl">
               <h3 className="font-bold text-base text-navy">{legalHeading}</h3>
               <p className="text-sm text-slate-600">
-                Business structure: {b.structure}. {b.target_markets}
+                Business structure: {b.structure}.
+                {String(b.target_markets || "").trim()
+                  ? ` ${String(b.target_markets).trim()}`
+                  : ""}
               </p>
               {brand.address && (
                 <p className="inline-flex items-start gap-1.5 text-xs sm:text-sm text-slate-700 pt-0.5">
