@@ -1,1 +1,72 @@
-{ "name": "ACADEMIC SUPPORT PLATFORM", "short_name": "ASP", "start_url": "/", "display": "standalone", "background_color": "#0F2A44", "theme_color": "#0F2A44", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+{
+  "id": "/",
+  "name": "Academic Support Platform",
+  "short_name": "ASP",
+  "description": "Integrity-led academic guidance, order tracking, document exchange, and instant notifications for students, tutors, and founders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0A1E31",
+  "theme_color": "#0F2A44",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "productivity", "books"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Student Portal",
+      "short_name": "Portal",
+      "description": "Open your orders, private files, and notifications",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "New Order / Enquiry",
+      "short_name": "New Order",
+      "description": "Submit a new academic support request",
+      "url": "/dashboard/orders/new",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Browse Services",
+      "short_name": "Services",
+      "description": "Explore available academic support services",
+      "url": "/services",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AI Study Assistant",
+      "short_name": "AI Assistant",
+      "description": "Ask the built-in ASP AI Assistant",
+      "url": "/ai",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

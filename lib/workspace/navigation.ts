@@ -22,6 +22,7 @@ import {
   ChartNoAxesCombined,
   Clock,
   AlertTriangle,
+  Bell,
 } from "lucide-react";
 
 export type WorkspaceKind = "founder" | "finance" | "student" | "tutor" | "reviewer";
@@ -31,8 +32,9 @@ export const founderNav = [
     label: "WORKSPACE",
     items: [
       { href: "/admin/founder", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/orders", label: "Orders & files", icon: ClipboardList },
+      { href: "/admin/notifications", label: "Notifications", icon: Bell },
       { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
-      { href: "/admin/orders", label: "Orders & delivery", icon: ClipboardList },
       { href: "/admin/users", label: "People & access", icon: Users },
     ],
   },
@@ -78,6 +80,7 @@ export const financeNav = [
       { href: "/finance/balance-sheet", label: "Balance sheet", icon: Landmark },
       { href: "/finance/reconciliation", label: "Reconciliation", icon: ArrowLeftRight },
       { href: "/finance/reports", label: "Reports centre", icon: FileText },
+      { href: "/finance/notifications", label: "Notifications", icon: Bell },
       { href: "/finance/settings", label: "Account settings", icon: SlidersHorizontal },
     ],
   },
@@ -89,9 +92,10 @@ export const studentNav = [
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/dashboard/orders", label: "My orders", icon: ClipboardList },
-      { href: "/dashboard/orders/new", label: "New enquiry", icon: FileText },
+      { href: "/dashboard/orders/new", label: "New order", icon: FileText },
+      { href: "/dashboard/files", label: "Files & downloads", icon: FolderLock },
+      { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
       { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
-      { href: "/dashboard/files", label: "Private files", icon: FolderLock },
       { href: "/dashboard/invoices", label: "Invoices", icon: Receipt },
       { href: "/dashboard/appointments", label: "Appointments", icon: CalendarDays },
       { href: "/dashboard/settings", label: "Settings & privacy", icon: SlidersHorizontal },
@@ -104,9 +108,13 @@ export const staffNav = (kind: WorkspaceKind) => [
     label: "ASSIGNED WORK",
     items:
       kind === "reviewer"
-        ? [{ href: "/reviewer", label: "Review queue", icon: ListChecks }]
+        ? [
+            { href: "/reviewer", label: "Review queue", icon: ListChecks },
+            { href: "/reviewer/notifications", label: "Notifications", icon: Bell },
+          ]
         : [
             { href: "/tutor", label: "My cases", icon: GraduationCap },
+            { href: "/tutor/notifications", label: "Notifications", icon: Bell },
             { href: "/tutor/schedule", label: "Schedule", icon: CalendarDays },
             { href: "/tutor/time-log", label: "Time log", icon: Clock },
             { href: "/tutor/escalations", label: "Escalations", icon: AlertTriangle },

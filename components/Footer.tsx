@@ -129,6 +129,16 @@ export default function Footer({
           </ul>
         </nav>
         <div>
+          <p className="font-semibold mb-3">Download the App</p>
+          <Link
+            href="/download"
+            className="inline-flex items-center gap-2 bg-amber text-navy font-bold text-xs px-4 py-2.5 rounded-full hover:bg-amber/90 transition mb-5"
+          >
+            Download ASP App →
+          </Link>
+          <p className="text-[11px] text-white/60 -mt-3.5 mb-5">
+            Android · iOS · Windows · macOS
+          </p>
           <p className="font-semibold mb-3">Connect With Founders</p>
           <div className="space-y-3 text-xs text-white/80">
             {contacts.map((c) => {

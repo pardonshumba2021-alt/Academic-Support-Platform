@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Mail, Phone, MessageCircle, Sparkles } from "lucide-react";
+import { Search, Mail, Phone, MessageCircle, Sparkles, Smartphone, Download } from "lucide-react";
 import { publicRates, rateLabel } from "@/lib/management/pricing";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import ServiceCard from "@/components/ServiceCard";
 import PaymentMethodsSection from "@/components/PaymentMethodsSection";
 import { FounderAvatar } from "@/components/FounderMediaViewer";
+import { InstallAppButton } from "@/components/pwa/InstallAppProvider";
 
 export default async function Home() {
   const [rates, c, supabase] = await Promise.all([
@@ -64,6 +65,7 @@ export default async function Home() {
               <Sparkles size={15} />
               Ask AI Assistant
             </Link>
+            <InstallAppButton variant="hero" label="Download App" />
             <Link href="/contact" className="border border-white/40 px-5 py-3 rounded-full">
               Discuss your learning goals
             </Link>
@@ -208,6 +210,33 @@ export default async function Home() {
           <Link className="text-teal inline-block mt-4 underline" href="/contact">
             Contact the partnership →
           </Link>
+        </div>
+
+        <div className="mt-8 rounded-2xl bg-gradient-to-r from-navy to-[#12384f] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div className="max-w-xl">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber">
+              <Smartphone className="w-3.5 h-3.5" />
+              Android · iOS · Windows · macOS
+            </p>
+            <h2 className="text-xl sm:text-2xl font-bold mt-1.5">
+              Download the Academic Support Platform App
+            </h2>
+            <p className="text-sm text-white/80 mt-2">
+              Install ASP straight onto your phone, tablet, or computer for instant one-tap access
+              to orders, multi-format file uploads &amp; downloads, and live order notifications —
+              no app-store fees required.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <InstallAppButton variant="hero" label="Install Now" />
+            <Link
+              href="/download"
+              className="inline-flex items-center gap-2 bg-amber text-navy font-bold px-5 py-3 rounded-full hover:bg-amber/90 transition text-sm"
+            >
+              <Download className="w-4 h-4" />
+              All Devices &amp; Guides
+            </Link>
+          </div>
         </div>
       </section>
     </div>

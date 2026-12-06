@@ -80,9 +80,26 @@ export default function AccessEditor({
         {people.map((p) => (
           <form key={p.id} onSubmit={(e) => person(e, p)} className="management-person">
             <div>
-              <strong>{p.full_name}</strong>
-              <p className="quiet-note">{p.email}</p>
-              <small className="quiet-note">{p.id}</small>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <strong>{p.full_name}</strong>
+                {p.student_code && (
+                  <span className="badge gold" style={{ fontFamily: "monospace", fontSize: 10 }}>
+                    {p.student_code}
+                  </span>
+                )}
+              </div>
+              <p className="quiet-note" style={{ margin: "2px 0" }}>
+                {p.email}
+                {(p.whatsapp_number || p.phone) ? ` · WhatsApp: ${p.whatsapp_number || p.phone}` : ""}
+              </p>
+              {(p.city || p.country || p.institution_name) && (
+                <small className="quiet-note" style={{ display: "block" }}>
+                  {[p.city, p.country].filter(Boolean).join(", ")}
+                  {p.institution_name
+                    ? `${p.city || p.country ? " · " : ""}${p.institution_name}`
+                    : ""}
+                </small>
+              )}
             </div>
             <label>
               Role

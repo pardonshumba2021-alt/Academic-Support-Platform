@@ -5,6 +5,7 @@ import { Menu, X, MessageCircle, Sparkles } from "lucide-react";
 import { WHATSAPP_LINK } from "@/lib/constants";
 import { buildFounderContacts } from "@/lib/documents/brand";
 import SocialLinksRow, { validSocialEntries } from "./SocialLinks";
+import { InstallAppButton } from "@/components/pwa/InstallAppProvider";
 
 export default function Header({
   socialLinks,
@@ -46,6 +47,7 @@ export default function Header({
             <span className="hidden md:inline text-white/80">
               Service languages: {business?.languages || "English"}
             </span>
+            <InstallAppButton variant="topbar" />
             <Link
               href="/ai"
               className="border border-amber/70 bg-amber/15 text-amber px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1 hover:bg-amber hover:text-navy transition"
@@ -187,6 +189,7 @@ export default function Header({
             <Sparkles className="w-4 h-4" />
             AI Assistant
           </Link>
+          <InstallAppButton variant="mobile" onAfterClick={() => setOpen(false)} />
           <Link
             href="/founder-login"
             onClick={() => setOpen(false)}

@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { workspaceAccess } from "@/lib/workspace/access";
 import { modules, settings } from "@/lib/management/registry";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
+import { loadOrdersForHub } from "@/lib/orders/loader";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
+import OrdersHub from "@/components/orders/OrdersHub";
 import SettingEditor from "./SettingEditor";
 import FoundersEditor from "./FoundersEditor";
 import EntityManager from "./EntityManager";
@@ -125,7 +128,9 @@ export default async function ManagementPage({
     const [p, r] = await Promise.all([
       supabase
         .from("profiles")
-        .select("id,full_name,email,role,is_suspended,workspace_revision")
+        .select(
+          "id,student_code,full_name,email,phone,whatsapp_number,country,city,institution_type,institution_name,role,is_suspended,workspace_revision",
+        )
         .order("full_name")
         .limit(200),
       supabase.from("workspace_role_permissions").select("*"),
@@ -184,6 +189,57 @@ export default async function ManagementPage({
         Your role does not have {def.permission} management permission. An owner can change role
         permissions in the control centre.
       </div>
+    );
+  }
+
+  // Dedicated rich Orders & Multi-Format File Delivery Hub (replaces bare UUID read-only table)
+  if (module === "orders") {
+    const [hubData, cfg] = await Promise.all([
+      loadOrdersForHub(supabase, {
+        scope: "all",
+        userId: profile.id,
+        page,
+        pageSize: 100,
+        includeStaff: true,
+      }),
+      publicConfig(),
+    ]);
+    const brand = documentBrandFromConfig(cfg);
+    return (
+      <>
+        <div className="page-heading">
+          <ModuleHeading section="MANAGEMENT" title={def.title} description={def.description} />
+          <Link href="/admin/notifications" className="exec-button ghost" style={{ marginTop: 15 }}>
+            Notification alerts &amp; log →
+          </Link>
+        </div>
+        <Suspense fallback={<p className="quiet-note">Loading orders…</p>}>
+          <OrdersHub
+            rows={hubData.rows}
+            mode="staff"
+            currentUserId={profile.id}
+            currentRole={profile.role}
+            staffOptions={hubData.staffOptions}
+            brand={brand}
+            error={hubData.error}
+          />
+        </Suspense>
+        <nav aria-label="Record pages" className="management-actions">
+          {page > 1 && (
+            <Link className="exec-button ghost" href={`?page=${page - 1}`}>
+              Previous 100
+            </Link>
+          )}
+          <span className="quiet-note">
+            Page {page} · showing sequential ASP Order IDs &amp; ASP Student IDs
+          </span>
+          {hubData.rows.length === 100 && (
+            <Link className="exec-button ghost" href={`?page=${page + 1}`}>
+              Next 100
+            </Link>
+          )}
+        </nav>
+      </>
     );
   }
 

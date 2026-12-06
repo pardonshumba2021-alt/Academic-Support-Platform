@@ -19,6 +19,8 @@ import {
 import { navigationFor, searchablePages, type WorkspaceKind } from "@/lib/workspace/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BackButton, useTrackInSiteHistory } from "@/components/BackButton";
+import NotificationBell from "@/components/workspace/NotificationBell";
+import { InstallAppButton } from "@/components/pwa/InstallAppProvider";
 
 const ROUTE_ALIASES: Record<string, string> = {
   "/admin/manage/enquiries": "/admin/enquiries",
@@ -292,14 +294,17 @@ export default function WorkspaceShell({
               </small>
             </span>
           </div>
-          <Link
-            href={preview ? "https://academic-support-platform-5gfn.vercel.app/" : "/"}
-            className="public-site-link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open public website <ArrowUpRight size={14} />
-          </Link>
+            <div style={{ marginTop: 10 }}>
+              <InstallAppButton variant="workspace" label="Install ASP App" />
+            </div>
+            <Link
+              href={preview ? "https://academic-support-platform-5gfn.vercel.app/" : "/"}
+              className="public-site-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open public website <ArrowUpRight size={14} />
+            </Link>
         </div>
       </aside>
       <div className="exec-frame">
@@ -330,6 +335,21 @@ export default function WorkspaceShell({
               <span>Find anything…</span>
               <kbd>⌘ K</kbd>
             </button>
+            <NotificationBell
+              isStaff={kind === "founder" || kind === "tutor" || kind === "reviewer"}
+              hubHref={
+                kind === "founder"
+                  ? "/admin/notifications"
+                  : kind === "tutor"
+                    ? "/tutor/notifications"
+                    : kind === "reviewer"
+                      ? "/reviewer/notifications"
+                      : kind === "finance"
+                        ? "/finance/notifications"
+                        : "/dashboard/notifications"
+              }
+              preview={preview}
+            />
             <span className="private-pill">
               <LockKeyhole size={12} /> PRIVATE
             </span>

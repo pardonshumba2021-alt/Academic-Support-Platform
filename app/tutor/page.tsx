@@ -1,47 +1,43 @@
+import { Suspense } from "react";
 import { workspaceAccess } from "@/lib/workspace/access";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
+import { loadOrdersForHub } from "@/lib/orders/loader";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
-import RecordTable from "@/components/workspace/RecordTable";
+import OrdersHub from "@/components/orders/OrdersHub";
 
 export const metadata = { title: "Tutor workspace" };
 
 export default async function TutorHome() {
-  const [{ supabase, user }, cfg] = await Promise.all([
+  const [{ supabase, user, profile }, cfg] = await Promise.all([
     workspaceAccess(["tutor", "owner", "admin"]),
     publicConfig(),
   ]);
   const brand = documentBrandFromConfig(cfg);
-  const { data, error } = await supabase
-    .from("orders")
-    .select("id,subject,academic_level,status,deadline,created_at,integrity_flag")
-    .eq("assigned_to", user.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  const records = (data || []).map((o) => ({
-    id: o.id,
-    title: o.subject || "Assigned learning request",
-    subtitle: o.academic_level || "Level not specified",
-    status: o.status,
-    deadline: o.deadline,
-    created_at: o.created_at,
-    flagged: o.integrity_flag,
-  }));
+  const { rows, staffOptions, error } = await loadOrdersForHub(supabase, {
+    scope: profile.role === "tutor" ? "assigned" : "all",
+    userId: user.id,
+    includeStaff: true,
+  });
 
   return (
     <>
       <ModuleHeading
         section="ASSIGNED WORK"
-        title="My assigned cases."
-        description="You only see cases assigned to your account. Review scope and integrity flags first. Support student authorship; never write assessed work for submission."
+        title="My assigned cases & files."
+        description="Open any case to view full student contact & institution details, download student briefs/datasets, upload completed work (auto-notifying the student), and update progress."
       />
-      <RecordTable
-        brand={brand}
-        records={records}
-        label="assigned cases"
-        error={error ? `Assigned cases could not be loaded (${error.code || "unavailable"}).` : undefined}
-      />
+      <Suspense fallback={<p className="quiet-note">Loading assigned cases…</p>}>
+        <OrdersHub
+          rows={rows}
+          mode="staff"
+          currentUserId={user.id}
+          currentRole={profile.role}
+          staffOptions={staffOptions}
+          brand={brand}
+          error={error}
+        />
+      </Suspense>
     </>
   );
 }

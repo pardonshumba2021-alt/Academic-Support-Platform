@@ -9,6 +9,7 @@ export type PublicConfig = {
   founders: Record<string, any>;
   commercial: Record<string, any>;
   payments: Record<string, any>;
+  app_downloads: Record<string, any>;
   social: Record<string, string>;
 };
 
@@ -106,6 +107,12 @@ const defaults: PublicConfig = {
     other_methods:
       "International bank transfers and other approved arrangements can be quoted on request.",
   },
+  app_downloads: {
+    android_apk_url: "",
+    ios_store_url: "",
+    windows_installer_url: "",
+    macos_installer_url: "",
+  },
 };
 
 export async function publicConfig(): Promise<PublicConfig> {
@@ -123,6 +130,7 @@ export async function publicConfig(): Promise<PublicConfig> {
       founders: { ...defaults.founders },
       commercial: { ...defaults.commercial },
       payments: { ...defaults.payments },
+      app_downloads: { ...defaults.app_downloads },
       social: { ...defaults.social },
     };
     for (const row of data || []) {
