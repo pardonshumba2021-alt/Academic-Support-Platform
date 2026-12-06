@@ -1,4 +1,24 @@
-export type Role = "student" | "tutor" | "reviewer" | "admin" | "finance" | "owner";
+export type Role =
+  | "student"
+  | "tutor"
+  | "editor"
+  | "researcher"
+  | "reviewer"
+  | "employee"
+  | "intern"
+  | "support"
+  | "operations"
+  | "marketing"
+  | "content_manager"
+  | "hr"
+  | "it_support"
+  | "compliance"
+  | "finance"
+  | "manager"
+  | "admin"
+  | "auditor"
+  | "partner"
+  | "owner";
 
 export interface Profile {
   id: string;

@@ -1,12 +1,13 @@
 import { workspaceAccess } from "@/lib/workspace/access";
 import { getNotificationProviderStatus } from "@/lib/notifications/dispatcher";
+import { DELIVERY_STAFF_ROLES } from "@/lib/constants/roles";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import NotificationsCentre from "@/components/workspace/NotificationsCentre";
 
-export const metadata = { title: "Tutor Notifications" };
+export const metadata = { title: "Staff Notifications" };
 
 export default async function TutorNotificationsPage() {
-  const { supabase, user } = await workspaceAccess(["tutor", "owner", "admin"]);
+  const { supabase, user } = await workspaceAccess([...DELIVERY_STAFF_ROLES, "owner", "admin"]);
   const [inboxRes, dispatchRes] = await Promise.all([
     supabase
       .from("notifications")

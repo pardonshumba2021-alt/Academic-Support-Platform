@@ -190,7 +190,11 @@ export async function POST(req: NextRequest) {
             if (!s.id || seenStaff.has(s.id)) continue;
             seenStaff.add(s.id);
             const actionUrl =
-              s.role === "finance" ? "/finance/notifications" : "/admin/notifications";
+              s.role === "finance"
+                ? "/finance/notifications"
+                : ["owner", "admin"].includes(s.role)
+                  ? "/admin/notifications"
+                  : "/manage/notifications";
             inApp.push({
               user_id: s.id,
               title: subject,
@@ -571,7 +575,15 @@ export async function POST(req: NextRequest) {
         for (const s of staffUsers) {
           if (!s.id || seenStaff.has(s.id)) continue;
           seenStaff.add(s.id);
-          const actionPath = `/admin/manage/orders?order=${encodeURIComponent(orderCode)}`;
+          const basePath =
+            s.role === "owner" || s.role === "admin"
+              ? "/admin/manage/orders"
+              : s.role === "reviewer"
+                ? "/reviewer"
+                : s.role === "tutor" || s.role === "editor" || s.role === "researcher"
+                  ? "/tutor"
+                  : "/manage/orders";
+          const actionPath = `${basePath}?order=${encodeURIComponent(orderCode)}`;
           inApp.push({
             user_id: s.id,
             title: subject,

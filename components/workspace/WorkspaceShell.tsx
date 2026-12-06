@@ -17,6 +17,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { navigationFor, searchablePages, type WorkspaceKind } from "@/lib/workspace/navigation";
+import { roleShortLabel } from "@/lib/constants/roles";
 import { createClient } from "@/lib/supabase/client";
 import { BackButton, useTrackInSiteHistory } from "@/components/BackButton";
 import NotificationBell from "@/components/workspace/NotificationBell";
@@ -76,13 +77,16 @@ export default function WorkspaceShell({
     if (search) setSearch(false);
   }
 
-  const groups = [
-    ...navigationFor(kind),
-    {
-      label: "DELEGATED CONTROLS",
-      items: [{ href: "/manage", label: "My management permissions", icon: ShieldCheck }],
-    },
-  ];
+  const groups =
+    kind === "employee"
+      ? navigationFor(kind)
+      : [
+          ...navigationFor(kind),
+          {
+            label: "DELEGATED CONTROLS",
+            items: [{ href: "/manage", label: "My management permissions", icon: ShieldCheck }],
+          },
+        ];
   const allPages =
     kind === "founder" || (kind === "finance" && ["owner", "admin"].includes(role))
       ? searchablePages
@@ -108,7 +112,9 @@ export default function WorkspaceShell({
         ? "Finance workspace"
         : kind === "student"
           ? "Student workspace"
-          : "Staff workspace";
+          : kind === "employee"
+            ? "Employee workspace"
+            : "Staff workspace";
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -240,7 +246,9 @@ export default function WorkspaceShell({
                   ? "/finance"
                   : kind === "student"
                     ? "/dashboard"
-                    : `/${kind}`
+                    : kind === "employee"
+                      ? "/manage"
+                      : `/${kind}`
           }
           className="exec-brand"
         >
@@ -363,7 +371,9 @@ export default function WorkspaceShell({
                       ? "/reviewer/notifications"
                       : kind === "finance"
                         ? "/finance/notifications"
-                        : "/dashboard/notifications"
+                        : kind === "employee"
+                          ? "/manage/notifications"
+                          : "/dashboard/notifications"
               }
               preview={preview}
               onOpenChange={(isOpen) => {
@@ -386,7 +396,7 @@ export default function WorkspaceShell({
               {menu && (
                 <div className="account-menu">
                   <strong>{name}</strong>
-                  <span>{role === "owner" ? "Founder · Owner" : role}</span>
+                  <span>{roleShortLabel(role)}</span>
                   {preview ? (
                     <p>Design preview. No live account.</p>
                   ) : (

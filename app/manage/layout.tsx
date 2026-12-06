@@ -1,3 +1,15 @@
-import WorkspaceShell from '@/components/workspace/WorkspaceShell';import {workspaceAccess} from '@/lib/workspace/access';import type {WorkspaceKind} from '@/lib/workspace/navigation';
-export const dynamic='force-dynamic';
-export default async function Layout({children}:{children:React.ReactNode}){const {profile}=await workspaceAccess(['owner','admin','finance','student','tutor','reviewer']);const kind:WorkspaceKind=['owner','admin'].includes(profile.role)?'founder':profile.role as WorkspaceKind;return <WorkspaceShell name={profile.full_name} role={profile.role} kind={kind}>{children}</WorkspaceShell>}
+import WorkspaceShell from "@/components/workspace/WorkspaceShell";
+import { workspaceAccess } from "@/lib/workspace/access";
+import { ALL_ROLES, roleWorkspaceKind } from "@/lib/constants/roles";
+
+export const dynamic = "force-dynamic";
+
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const { profile } = await workspaceAccess(ALL_ROLES);
+  const kind = roleWorkspaceKind(profile.role);
+  return (
+    <WorkspaceShell name={profile.full_name} role={profile.role} kind={kind}>
+      {children}
+    </WorkspaceShell>
+  );
+}

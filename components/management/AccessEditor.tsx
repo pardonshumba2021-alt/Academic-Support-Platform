@@ -1,7 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setPerson, setRolePermission } from "@/lib/management/actions";
+import {
+  MATRIX_ROLES,
+  ROLE_CATALOG,
+  ROLE_CATEGORY_LABELS,
+  roleLabel,
+  type RoleCategory,
+} from "@/lib/constants/roles";
+
+const CAPABILITIES = [
+  { key: "configuration", label: "Configuration" },
+  { key: "services", label: "Services" },
+  { key: "content", label: "Content" },
+  { key: "operations", label: "Operations" },
+  { key: "finance", label: "Finance" },
+  { key: "governance", label: "Governance" },
+] as const;
+
+const CATEGORY_ORDER: RoleCategory[] = ["leadership", "employees", "academic", "external"];
+
+type FilterKey = "all" | RoleCategory;
 
 export default function AccessEditor({
   people,
@@ -13,16 +33,46 @@ export default function AccessEditor({
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<FilterKey>("all");
   const router = useRouter();
 
-  async function permission(r: any) {
-    setBusy(r.role + r.permission);
+  const groupedSelectRoles = useMemo(
+    () =>
+      CATEGORY_ORDER.map((cat) => ({
+        category: cat,
+        label: ROLE_CATEGORY_LABELS[cat],
+        items: ROLE_CATALOG.filter((r) => r.category === cat),
+      })),
+    [],
+  );
+
+  const visibleMatrixRoles = useMemo(
+    () =>
+      categoryFilter === "all"
+        ? MATRIX_ROLES
+        : MATRIX_ROLES.filter((r) => r.category === categoryFilter),
+    [categoryFilter],
+  );
+
+  const filterCounts = useMemo(
+    () => ({
+      all: MATRIX_ROLES.length,
+      leadership: MATRIX_ROLES.filter((r) => r.category === "leadership").length,
+      employees: MATRIX_ROLES.filter((r) => r.category === "employees").length,
+      academic: MATRIX_ROLES.filter((r) => r.category === "academic").length,
+      external: MATRIX_ROLES.filter((r) => r.category === "external").length,
+    }),
+    [],
+  );
+
+  async function togglePermission(role: string, permissionKey: string, currentEnabled: boolean) {
+    setBusy(`${role}:${permissionKey}`);
     setMessage("");
     setIsError(false);
-    const result = await setRolePermission(r.role, r.permission, !r.enabled);
+    const result = await setRolePermission(role, permissionKey, !currentEnabled);
     if (result.ok) {
       setMessage(
-        "Permission saved. The database checks the new permission on subsequent operations.",
+        `${roleLabel(role)} → ${permissionKey} ${!currentEnabled ? "enabled" : "disabled"}. The database enforces this immediately.`,
       );
       setIsError(false);
     } else {
@@ -63,16 +113,6 @@ export default function AccessEditor({
     router.refresh();
   }
 
-  const roles = ["student", "tutor", "reviewer", "admin", "finance", "owner"];
-  const capabilities = [
-    "configuration",
-    "services",
-    "content",
-    "operations",
-    "finance",
-    "governance",
-  ];
-
   return (
     <>
       <h2 style={{ fontSize: 18, marginBottom: 16 }}>People and account access</h2>
@@ -87,10 +127,15 @@ export default function AccessEditor({
                     {p.student_code}
                   </span>
                 )}
+                <span className="badge neutral" style={{ fontSize: 10 }}>
+                  {roleLabel(p.role)}
+                </span>
               </div>
               <p className="quiet-note" style={{ margin: "2px 0" }}>
                 {p.email}
-                {(p.whatsapp_number || p.phone) ? ` · WhatsApp: ${p.whatsapp_number || p.phone}` : ""}
+                {p.whatsapp_number || p.phone
+                  ? ` · WhatsApp: ${p.whatsapp_number || p.phone}`
+                  : ""}
               </p>
               {(p.city || p.country || p.institution_name) && (
                 <small className="quiet-note" style={{ display: "block" }}>
@@ -104,8 +149,14 @@ export default function AccessEditor({
             <label>
               Role
               <select className="workspace-input" name="role" defaultValue={p.role}>
-                {roles.map((r) => (
-                  <option key={r}>{r}</option>
+                {groupedSelectRoles.map((group) => (
+                  <optgroup key={group.category} label={group.label}>
+                    {group.items.map((r) => (
+                      <option key={r.key} value={r.key}>
+                        {r.label} ({r.key})
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </label>
@@ -118,60 +169,107 @@ export default function AccessEditor({
           </form>
         ))}
       </div>
-      <h2 style={{ fontSize: 18, margin: "28px 0 16px" }}>Role-permission matrix</h2>
+
+      <h2 style={{ fontSize: 18, margin: "28px 0 8px" }}>Role-permission matrix</h2>
       <p className="quiet-note" style={{ marginBottom: 12 }}>
-        Owners retain recovery authority. Other roles receive only the permissions you enable. This
-        matrix controls the management actions; legacy table/storage permissions remain governed by
-        database RLS policies.
+        Owners retain recovery authority and cannot be locked out. Other roles receive only the
+        management capabilities you enable below. Swipe horizontally on mobile to reach{" "}
+        <em>operations</em>, <em>finance</em>, and <em>governance</em>. Accounting journal
+        preparer/approver segregation and file RLS remain enforced by PostgreSQL.
       </p>
-      <div className="panel table-overflow">
-        <table className="exec-table">
-          <thead>
-            <tr>
-              <th>ROLE</th>
-              {capabilities.map((c) => (
-                <th key={c}>{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {roles
-              .filter((r) => r !== "owner")
-              .map((role) => (
-                <tr key={role}>
-                  <td>{role}</td>
-                  {capabilities.map((cap) => {
-                    const p = permissions.find((x) => x.role === role && x.permission === cap);
-                    return (
-                      <td key={cap}>
-                        {p ? (
-                          <button
-                            className={`exec-button ${p.enabled ? "primary" : "ghost"}`}
-                            disabled={!!busy}
-                            aria-label={`${p.enabled ? "Disable" : "Enable"} ${cap} for ${role}`}
-                            onClick={() => permission(p)}
-                          >
-                            {p.enabled ? "Enabled" : "Disabled"}
-                          </button>
-                        ) : (
-                          "Not configured"
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-          </tbody>
-        </table>
+
+      <div className="role-filter-bar" role="group" aria-label="Filter roles by department">
+        {(
+          [
+            { key: "all", label: `All (${filterCounts.all})` },
+            { key: "employees", label: `Employees (${filterCounts.employees})` },
+            { key: "academic", label: `Academic (${filterCounts.academic})` },
+            { key: "leadership", label: `Admin (${filterCounts.leadership})` },
+            { key: "external", label: `External (${filterCounts.external})` },
+          ] as { key: FilterKey; label: string }[]
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`exec-button ${categoryFilter === tab.key ? "primary" : "ghost"}`}
+            onClick={() => setCategoryFilter(tab.key)}
+            aria-pressed={categoryFilter === tab.key}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
+
       {message && (
         <p
           role={isError ? "alert" : "status"}
           className={`management-feedback${isError ? " is-error" : ""}`}
+          style={{ marginTop: 0, marginBottom: 12 }}
         >
           {message}
         </p>
       )}
+
+      <div className="panel table-overflow">
+        <table className="exec-table role-matrix-table">
+          <thead>
+            <tr>
+              <th className="role-col-sticky">ROLE ({visibleMatrixRoles.length})</th>
+              {CAPABILITIES.map((c) => (
+                <th key={c.key}>{c.label.toLowerCase()}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visibleMatrixRoles.map((roleMeta) => {
+              const role = roleMeta.key;
+              return (
+                <tr key={role}>
+                  <td className="role-col-sticky">
+                    <div className="role-cell-meta">
+                      <strong>{roleMeta.label}</strong>
+                      <span className="role-slug-row">
+                        <code>{role}</code>
+                        {roleMeta.isNewGrowthRole && (
+                          <span className="role-cat-tag">
+                            {roleMeta.category === "employees"
+                              ? "Employee"
+                              : roleMeta.category === "academic"
+                                ? "Academic"
+                                : roleMeta.category === "leadership"
+                                  ? "Management"
+                                  : "External"}
+                          </span>
+                        )}
+                      </span>
+                      <small>{roleMeta.summary}</small>
+                    </div>
+                  </td>
+                  {CAPABILITIES.map((cap) => {
+                    const p = permissions.find((x) => x.role === role && x.permission === cap.key);
+                    const isEnabled = Boolean(p?.enabled);
+                    const cellKey = `${role}:${cap.key}`;
+                    return (
+                      <td key={cap.key}>
+                        <button
+                          type="button"
+                          className={`exec-button role-toggle-btn ${isEnabled ? "primary" : "ghost"}`}
+                          disabled={!!busy}
+                          aria-label={`${isEnabled ? "Disable" : "Enable"} ${cap.key} for ${roleMeta.label}`}
+                          aria-pressed={isEnabled}
+                          onClick={() => void togglePermission(role, cap.key, isEnabled)}
+                        >
+                          {busy === cellKey ? "Saving…" : isEnabled ? "Enabled" : "Disabled"}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

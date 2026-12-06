@@ -3,6 +3,7 @@ import { workspaceAccess } from "@/lib/workspace/access";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { loadOrdersForHub } from "@/lib/orders/loader";
+import { DELIVERY_STAFF_ROLES } from "@/lib/constants/roles";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import OrdersHub from "@/components/orders/OrdersHub";
 
@@ -10,12 +11,12 @@ export const metadata = { title: "Tutor workspace" };
 
 export default async function TutorHome() {
   const [{ supabase, user, profile }, cfg] = await Promise.all([
-    workspaceAccess(["tutor", "owner", "admin"]),
+    workspaceAccess([...DELIVERY_STAFF_ROLES, "owner", "admin"]),
     publicConfig(),
   ]);
   const brand = documentBrandFromConfig(cfg);
   const { rows, staffOptions, error } = await loadOrdersForHub(supabase, {
-    scope: profile.role === "tutor" ? "assigned" : "all",
+    scope: DELIVERY_STAFF_ROLES.includes(profile.role) ? "assigned" : "all",
     userId: user.id,
     includeStaff: true,
   });

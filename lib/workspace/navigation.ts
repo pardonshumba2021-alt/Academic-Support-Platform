@@ -25,7 +25,13 @@ import {
   Bell,
 } from "lucide-react";
 
-export type WorkspaceKind = "founder" | "finance" | "student" | "tutor" | "reviewer";
+export type WorkspaceKind =
+  | "founder"
+  | "finance"
+  | "student"
+  | "tutor"
+  | "reviewer"
+  | "employee";
 
 export const founderNav = [
   {
@@ -122,6 +128,16 @@ export const staffNav = (kind: WorkspaceKind) => [
   },
 ];
 
+export const employeeNav = [
+  {
+    label: "EMPLOYEE WORKSPACE",
+    items: [
+      { href: "/manage", label: "Authorised controls", icon: ShieldCheck },
+      { href: "/manage/notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+];
+
 export function navigationFor(kind: WorkspaceKind) {
   return kind === "founder"
     ? founderNav
@@ -129,7 +145,9 @@ export function navigationFor(kind: WorkspaceKind) {
       ? financeNav
       : kind === "student"
         ? studentNav
-        : staffNav(kind);
+        : kind === "employee"
+          ? employeeNav
+          : staffNav(kind);
 }
 
 export const searchablePages = [...founderNav, ...financeNav].flatMap((s) => s.items);

@@ -17,7 +17,22 @@ export async function GET() {
     .select("role,is_suspended")
     .eq("id", user.id)
     .maybeSingle();
-  if (!prof || prof.is_suspended || !["owner", "admin", "reviewer", "tutor"].includes(prof.role)) {
+  if (
+    !prof ||
+    prof.is_suspended ||
+    ![
+      "owner",
+      "admin",
+      "manager",
+      "operations",
+      "support",
+      "finance",
+      "reviewer",
+      "tutor",
+      "editor",
+      "researcher",
+    ].includes(prof.role)
+  ) {
     return NextResponse.json({ error: "Staff access required" }, { status: 403 });
   }
   return NextResponse.json({

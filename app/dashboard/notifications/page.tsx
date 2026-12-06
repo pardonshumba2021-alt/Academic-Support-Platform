@@ -1,18 +1,12 @@
 import { workspaceAccess } from "@/lib/workspace/access";
+import { ALL_ROLES } from "@/lib/constants/roles";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import NotificationsCentre from "@/components/workspace/NotificationsCentre";
 
 export const metadata = { title: "My Notifications" };
 
 export default async function StudentNotificationsPage() {
-  const { supabase, user } = await workspaceAccess([
-    "student",
-    "owner",
-    "admin",
-    "tutor",
-    "reviewer",
-    "finance",
-  ]);
+  const { supabase, user } = await workspaceAccess(ALL_ROLES);
   const { data } = await supabase
     .from("notifications")
     .select("id,type,title,body,is_read,action_url,created_at")

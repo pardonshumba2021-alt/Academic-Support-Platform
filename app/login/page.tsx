@@ -3,6 +3,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { roleHomeRoute } from "@/lib/constants/roles";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -45,16 +46,7 @@ function LoginForm() {
         setError("Your account is suspended. Contact the project administrator.");
         return;
       }
-      const route =
-        profile.role === "owner" || profile.role === "admin"
-          ? "/admin/founder"
-          : profile.role === "finance"
-            ? "/finance"
-            : profile.role === "tutor"
-              ? "/tutor"
-              : profile.role === "reviewer"
-                ? "/reviewer"
-                : "/dashboard";
+      const route = roleHomeRoute(profile.role);
       // Full navigation ensures fresh server cookies & avoids cached unauthenticated layouts.
       window.location.assign(route);
     } catch {

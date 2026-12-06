@@ -6,6 +6,7 @@ import { modules, settings } from "@/lib/management/registry";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { loadOrdersForHub } from "@/lib/orders/loader";
+import { ALL_ROLES } from "@/lib/constants/roles";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 import OrdersHub from "@/components/orders/OrdersHub";
 import SettingEditor from "./SettingEditor";
@@ -33,14 +34,7 @@ export default async function ManagementPage({
   module: string;
   page?: number;
 }) {
-  const { supabase, profile } = await workspaceAccess([
-    "owner",
-    "admin",
-    "finance",
-    "student",
-    "tutor",
-    "reviewer",
-  ]);
+  const { supabase, profile } = await workspaceAccess(ALL_ROLES);
   const { data: caps, error: capError } = await supabase.rpc("workspace_my_capabilities");
   if (capError) {
     return (

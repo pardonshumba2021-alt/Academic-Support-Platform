@@ -177,9 +177,9 @@ export default function OrdersHub({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  const isOwnerOrAdmin = currentRole === "owner" || currentRole === "admin";
-  const canEditOrder =
-    mode === "staff" && ["owner", "admin", "reviewer", "tutor"].includes(currentRole);
+  const canReassignOrder = ["owner", "admin", "manager", "operations"].includes(currentRole);
+  const canEditStudentSnapshot = ["owner", "admin", "manager"].includes(currentRole);
+  const canEditOrder = mode === "staff" && currentRole !== "student" && currentRole !== "finance";
 
   const [prevInitialRows, setPrevInitialRows] = useState(initialRows);
   if (initialRows !== prevInitialRows) {
@@ -293,8 +293,10 @@ export default function OrdersHub({
         integrity_flag: editFlag,
         delivery_notes: editDeliveryNotes,
       };
-      if (isOwnerOrAdmin) {
+      if (canReassignOrder) {
         payload.assigned_to = editAssignee;
+      }
+      if (canEditStudentSnapshot) {
         payload.student_full_name = editName;
         payload.student_email = editEmail;
         payload.student_phone_country_code = editDial;
@@ -1148,9 +1150,9 @@ export default function OrdersHub({
                             ))}
                           </select>
                         </label>
-                        {isOwnerOrAdmin && (
+                        {canReassignOrder && (
                           <label className="management-field">
-                            <span>Assigned tutor / staff</span>
+                            <span>Assigned tutor / specialist</span>
                             <select
                               className="workspace-input"
                               value={editAssignee}
@@ -1201,7 +1203,7 @@ export default function OrdersHub({
                         </label>
                       </div>
 
-                      {isOwnerOrAdmin && (
+                      {canEditStudentSnapshot && (
                         <details
                           style={{
                             border: "1px solid var(--stroke)",

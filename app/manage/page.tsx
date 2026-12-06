@@ -1,17 +1,11 @@
 import Link from "next/link";
 import { workspaceAccess } from "@/lib/workspace/access";
 import { modules, settings } from "@/lib/management/registry";
+import { ALL_ROLES, roleLabel } from "@/lib/constants/roles";
 import ModuleHeading from "@/components/workspace/ModuleHeading";
 
 export default async function Page() {
-  const { supabase } = await workspaceAccess([
-    "owner",
-    "admin",
-    "finance",
-    "student",
-    "tutor",
-    "reviewer",
-  ]);
+  const { supabase, profile } = await workspaceAccess(ALL_ROLES);
   const { data: caps, error } = await supabase.rpc("workspace_my_capabilities");
   const permittedModules = Object.entries(modules).filter(([, m]) => caps?.[m.permission]);
   const hasAny =
@@ -25,7 +19,7 @@ export default async function Page() {
       <ModuleHeading
         section="DELEGATED MANAGEMENT"
         title="Your authorised controls."
-        description="Owners assign management capabilities. The database rechecks your authority whenever you save."
+        description={`Signed in as ${roleLabel(profile.role)}. Owners assign management capabilities in the Role-Permission Matrix, and PostgreSQL rechecks your authority on every save.`}
       />
       {error ? (
         <p className="error-note">
