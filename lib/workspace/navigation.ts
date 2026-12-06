@@ -26,6 +26,7 @@ import {
   Package,
   Scale,
   BadgeDollarSign,
+  Radio,
 } from "lucide-react";
 
 export type WorkspaceKind =
@@ -40,7 +41,8 @@ export const founderNav = [
   {
     label: "WORKSPACE",
     items: [
-      { href: "/admin/founder", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/founder", label: "Live Command Center", icon: LayoutDashboard },
+      { href: "/admin/analytics", label: "Live Traffic & Bloggers", icon: Radio },
       { href: "/admin/orders", label: "Orders & files", icon: ClipboardList },
       { href: "/admin/notifications", label: "Notifications", icon: Bell },
       { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },

@@ -4,6 +4,7 @@ import "./globals.css";
 import "./workspace.css";
 import PublicChrome from "@/components/PublicChrome";
 import { InstallAppProvider } from "@/components/pwa/InstallAppProvider";
+import LiveSiteTracker from "@/components/analytics/LiveSiteTracker";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body>
         <InstallAppProvider>
+          <LiveSiteTracker />
           <PublicChrome
             socialLinks={socialLinks}
             business={configuration.business}
