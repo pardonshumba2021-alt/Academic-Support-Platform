@@ -27,3 +27,22 @@ body { @apply bg-white text-slate-800 antialiased; }
 .asp-safe-bottom {
   padding-bottom: max(1rem, var(--asp-safe-bottom, 0px));
 }
+/* Respect desktop PWA Window Controls Overlay (e.g. Windows/macOS titlebar buttons) */
+.asp-titlebar-strip {
+  min-height: max(30px, env(titlebar-area-height, 0px));
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.asp-titlebar-inner {
+  padding-left: max(1rem, env(titlebar-area-x, 0px), var(--asp-safe-left, 0px));
+  padding-right: max(
+    1rem,
+    calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)),
+    var(--asp-safe-right, 0px)
+  );
+}
+.asp-titlebar-strip a,
+.asp-titlebar-strip button {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}

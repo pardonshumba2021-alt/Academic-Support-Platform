@@ -33,10 +33,21 @@ function nowLabel() {
   }
 }
 
-/** Safe inline formatter (no dangerouslySetInnerHTML) supporting **bold**, *italic*, `code`. */
-function renderInline(line: string, keyPrefix: string) {
+function isSafeLinkHref(raw: string): "internal" | "external" | null {
+  const s = raw.trim();
+  if (!s) return null;
+  if (s.startsWith("/") && !s.startsWith("//")) return "internal";
+  if (/^https?:\/\//i.test(s) || /^mailto:/i.test(s)) return "external";
+  return null;
+}
+
+/**
+ * Safe inline formatter (no dangerouslySetInnerHTML) supporting
+ * [label](url), **bold**, *italic*, _italic_, and `code`.
+ */
+function renderInline(line: string, keyPrefix: string, onNavigate?: () => void) {
   const parts: React.ReactNode[] = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|_[^_]+_)/g;
+  const regex = /(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|_[^_]+_)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let i = 0;
@@ -45,7 +56,37 @@ function renderInline(line: string, keyPrefix: string) {
       parts.push(line.slice(last, match.index));
     }
     const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
+    if (token.startsWith("[")) {
+      const m = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+      const kind = m ? isSafeLinkHref(m[2]) : null;
+      if (m && kind === "internal") {
+        parts.push(
+          <Link
+            key={`${keyPrefix}-lnk-${i}`}
+            href={m[2]}
+            onClick={onNavigate}
+            className="text-teal font-semibold underline underline-offset-2 hover:text-navy"
+          >
+            {m[1]}
+          </Link>,
+        );
+      } else if (m && kind === "external") {
+        parts.push(
+          <a
+            key={`${keyPrefix}-ext-${i}`}
+            href={m[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-teal font-semibold underline underline-offset-2 hover:text-navy inline-flex items-center gap-0.5"
+          >
+            <span>{m[1]}</span>
+            <ExternalLink className="w-3 h-3 inline shrink-0" aria-hidden="true" />
+          </a>,
+        );
+      } else {
+        parts.push(token);
+      }
+    } else if (token.startsWith("**") && token.endsWith("**")) {
       parts.push(
         <strong key={`${keyPrefix}-b-${i}`} className="font-semibold text-navy">
           {token.slice(2, -2)}
@@ -55,7 +96,7 @@ function renderInline(line: string, keyPrefix: string) {
       parts.push(
         <code
           key={`${keyPrefix}-c-${i}`}
-          className="px-1.5 py-0.5 rounded bg-slate-100 text-navy font-mono text-[11px]"
+          className="px-1.5 py-0.5 rounded bg-slate-100 text-navy font-mono text-[11px] break-all"
         >
           {token.slice(1, -1)}
         </code>,
@@ -76,24 +117,59 @@ function renderInline(line: string, keyPrefix: string) {
   return parts;
 }
 
-function FormattedReply({ text }: { text: string }) {
+function FormattedReply({
+  text,
+  onNavigate,
+}: {
+  text: string;
+  onNavigate?: () => void;
+}) {
   const lines = text.split("\n");
   return (
     <div className="space-y-1.5 text-sm leading-relaxed text-slate-700">
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) return <div key={idx} className="h-1" />;
+        if (trimmed.startsWith("### ")) {
+          return (
+            <h4
+              key={idx}
+              className={`font-bold text-navy text-sm tracking-tight ${
+                idx > 0 ? "pt-2.5 mt-1 border-t border-slate-100" : ""
+              }`}
+            >
+              {renderInline(trimmed.slice(4), `h${idx}`, onNavigate)}
+            </h4>
+          );
+        }
         if (trimmed.startsWith("• ") || trimmed.startsWith("- ")) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="text-teal font-bold mt-0.5">•</span>
-              <span className="flex-1">{renderInline(trimmed.slice(2), `l${idx}`)}</span>
+              <span className="text-teal font-bold mt-0.5" aria-hidden="true">
+                •
+              </span>
+              <span className="flex-1 break-words">
+                {renderInline(trimmed.slice(2), `l${idx}`, onNavigate)}
+              </span>
+            </div>
+          );
+        }
+        const numbered = trimmed.match(/^(\d+)\.\s+(.*)$/);
+        if (numbered) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-teal font-bold text-xs mt-1 min-w-[1.1rem]">
+                {numbered[1]}.
+              </span>
+              <span className="flex-1 break-words">
+                {renderInline(numbered[2], `n${idx}`, onNavigate)}
+              </span>
             </div>
           );
         }
         return (
           <p key={idx} className="break-words">
-            {renderInline(line, `p${idx}`)}
+            {renderInline(line, `p${idx}`, onNavigate)}
           </p>
         );
       })}
@@ -107,13 +183,14 @@ function makeWelcome(brandName: string): ChatMessage {
     role: "assistant",
     text:
       `Hello! 👋 I'm the built-in AI assistant for **${brandName}**.\n\n` +
-      `Ask me anything about our **services**, **written quotes & pricing**, **accepted payment methods**, **academic integrity policy**, or how to contact co-founders **Pardon Shumba** and **Tatenda Makuvaza**.`,
+      `Ask me anything using the live public details published by co-founders **Pardon Shumba** and **Tatenda Makuvaza** — **services**, **founder bios, videos & links**, **written quotes**, **payment methods**, **1-on-1 appointments**, **app download**, **FAQs**, **published guides**, or **academic integrity**.`,
     actions: [
       { label: "Browse Services", href: "/services", tone: "primary" },
+      { label: "Meet the Founders", href: "/founders", tone: "neutral" },
       { label: "Payment Methods", href: "/payments", tone: "neutral" },
-      { label: "Contact Founders", href: "/contact", tone: "neutral" },
+      { label: "Contact Us", href: "/contact", tone: "neutral" },
     ],
-    suggestions: STARTER_SUGGESTIONS.slice(0, 4),
+    suggestions: STARTER_SUGGESTIONS.slice(0, 6),
     time: nowLabel(),
   };
 }
@@ -134,7 +211,12 @@ export function AssistantChatPanel({
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const messagesRef = useRef<ChatMessage[]>(messages);
   const sentInitial = useRef(false);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -143,6 +225,11 @@ export function AssistantChatPanel({
   async function sendMessage(text: string) {
     const clean = text.trim().slice(0, 600);
     if (!clean || loading) return;
+
+    const priorHistory = messagesRef.current
+      .filter((m) => m.id !== "welcome")
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text.slice(0, 600) }));
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -158,7 +245,7 @@ export function AssistantChatPanel({
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: clean }),
+        body: JSON.stringify({ message: clean, history: priorHistory }),
       });
       const data = await res.json();
       if (!res.ok || !data?.reply) {
@@ -213,8 +300,8 @@ export function AssistantChatPanel({
     <div
       className={
         isPage
-          ? "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden min-h-[460px] max-h-[75dvh]"
-          : "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[75dvh]"
+          ? "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden min-h-[500px] max-h-[78dvh]"
+          : "flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden w-[380px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[75dvh]"
       }
     >
       {/* Header */}
@@ -229,7 +316,7 @@ export function AssistantChatPanel({
               <span className="inline-block w-2 h-2 rounded-full bg-[#25D366]" title="Online" />
             </p>
             <p className="text-[11px] text-white/70 truncate">
-              Instant answers from live public info
+              Instant answers from live published info
             </p>
           </div>
         </div>
@@ -271,7 +358,7 @@ export function AssistantChatPanel({
       <div className="bg-slate-50 border-b border-slate-200 px-3.5 py-1.5 flex items-center gap-1.5 text-[11px] text-slate-600 shrink-0">
         <ShieldCheck className="w-3.5 h-3.5 text-teal shrink-0" />
         <span className="truncate">
-          Built-in assistant · Public info only · Never writes assessed work
+          Built-in assistant · Live public details only · Never writes assessed work
         </span>
       </div>
 
@@ -286,13 +373,13 @@ export function AssistantChatPanel({
                 className={
                   isUser
                     ? "bg-navy text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] text-sm shadow-xs"
-                    : "bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[92%] shadow-xs"
+                    : "bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[94%] shadow-xs"
                 }
               >
                 {isUser ? (
                   <p className="whitespace-pre-wrap break-words">{m.text}</p>
                 ) : (
-                  <FormattedReply text={m.text} />
+                  <FormattedReply text={m.text} onNavigate={onClose} />
                 )}
 
                 {!isUser && m.actions && m.actions.length > 0 && (
@@ -338,7 +425,7 @@ export function AssistantChatPanel({
               </div>
 
               {!isUser && isLatest && m.suggestions && m.suggestions.length > 0 && !loading && (
-                <div className="flex flex-wrap gap-1.5 mt-2 max-w-[95%]">
+                <div className="flex flex-wrap gap-1.5 mt-2 max-w-[96%]">
                   {m.suggestions.map((s) => (
                     <button
                       key={s}
@@ -363,7 +450,7 @@ export function AssistantChatPanel({
           <div className="flex items-start">
             <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-500 inline-flex items-center gap-2 shadow-xs">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-teal" />
-              Checking live platform information…
+              Checking live published information…
             </div>
           </div>
         )}
@@ -388,7 +475,7 @@ export function AssistantChatPanel({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={600}
-          placeholder="Ask about services, payments, quotes, contacts…"
+          placeholder="Ask about services, founders, payments, appointments…"
           className="flex-1 min-w-0 text-sm px-3.5 py-2 rounded-full border border-slate-300 focus:border-teal outline-none text-slate-800"
         />
         <button

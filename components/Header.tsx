@@ -1,94 +1,127 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Menu, X, MessageCircle, Sparkles } from "lucide-react";
-import { WHATSAPP_LINK } from "@/lib/constants";
-import { buildFounderContacts } from "@/lib/documents/brand";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Menu, X, ChevronDown } from "lucide-react";
 import SocialLinksRow, { validSocialEntries } from "./SocialLinks";
-import { InstallAppButton } from "@/components/pwa/InstallAppProvider";
+
+const PRIMARY_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/services", label: "Services" },
+  { href: "/payments", label: "Payments" },
+  { href: "/founders", label: "Founders" },
+  { href: "/resources", label: "Resources" },
+  { href: "/contact", label: "Contact" },
+];
+
+const MORE_LINKS = [
+  { href: "/faq", label: "FAQs & Help", desc: "Common customer questions" },
+  { href: "/testimonials", label: "Testimonials", desc: "Verified student feedback" },
+  { href: "/plagiarism-checker", label: "Plagiarism Checker", desc: "Status & citation guidance" },
+  { href: "/integrity-policy", label: "Integrity Policy", desc: "Authorship & ethics standard" },
+];
+
+const ALL_MOBILE_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/services", label: "Services" },
+  { href: "/payments", label: "Payments" },
+  { href: "/founders", label: "Founders" },
+  { href: "/resources", label: "Resources" },
+  { href: "/faq", label: "FAQs & Help" },
+  { href: "/testimonials", label: "Testimonials" },
+  { href: "/plagiarism-checker", label: "Plagiarism Checker" },
+  { href: "/contact", label: "Contact" },
+];
 
 export default function Header({
   socialLinks,
   business,
-  founders,
 }: {
   socialLinks?: any;
   business?: any;
   founders?: any;
 }) {
-  const contacts = buildFounderContacts(founders, business);
-  const waContacts = contacts.filter((c) => c.whatsappUrl);
-  const whatsappDigits = String(business?.whatsapp || "").replace(/\D/g, "");
-  const whatsapp = whatsappDigits ? `https://wa.me/${whatsappDigits}` : WHATSAPP_LINK;
+  const pathname = usePathname() || "/";
   const displayName =
     String(business?.name || "ACADEMIC SUPPORT PLATFORM").trim() || "ACADEMIC SUPPORT PLATFORM";
   const hasSocial = validSocialEntries(socialLinks).length > 0;
-  const [open, setOpen] = useState(false);
-  const links = [
-    { href: "/", label: "Home" },
-    { href: "/services", label: "Services" },
-    { href: "/payments", label: "Payments" },
-    { href: "/founders", label: "Founders" },
-    { href: "/testimonials", label: "Testimonials" },
-    { href: "/plagiarism-checker", label: "Plagiarism Checker" },
-    { href: "/resources", label: "Resources" },
-    { href: "/faq", label: "FAQs" },
-    { href: "/contact", label: "Contact" },
-  ];
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
+  const [moreOpenForPath, setMoreOpenForPath] = useState<string | null>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  const open = openForPath === pathname;
+  const moreOpen = moreOpenForPath === pathname;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    setOpenForPath((prev) => {
+      const curr = prev === pathname;
+      const target = typeof next === "function" ? next(curr) : next;
+      return target ? pathname : null;
+    });
+  };
+  const setMoreOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    setMoreOpenForPath((prev) => {
+      const curr = prev === pathname;
+      const target = typeof next === "function" ? next(curr) : next;
+      return target ? pathname : null;
+    });
+  };
+
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const isMoreActive = MORE_LINKS.some((l) => isActive(l.href));
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMoreOpenForPath(null);
+    }
+    function onClick(e: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpenForPath(null);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [moreOpen]);
+
+  const availabilityText =
+    String(business?.target_markets || "").trim() ||
+    "Contact the partnership for current availability.";
+  const languagesText = String(business?.languages || "English").trim() || "English";
+
   return (
-    <header className="sticky top-0 z-40 bg-navy text-white shadow">
+    <header className="sticky top-0 z-40 bg-navy text-white border-b border-white/10 shadow-sm">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="bg-navy-dark text-xs asp-safe-top">
-        <div className="mx-auto max-w-7xl asp-safe-x py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-white/70">{business?.target_markets || "Learning support worldwide"}</p>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="hidden md:inline text-white/80">
-              Service languages: {business?.languages || "English"}
-            </span>
-            <InstallAppButton variant="topbar" />
-            <Link
-              href="/ai"
-              className="border border-amber/70 bg-amber/15 text-amber px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1 hover:bg-amber hover:text-navy transition"
-            >
-              <Sparkles className="w-3 h-3" />
-              AI Assistant
-            </Link>
-            {waContacts.length > 0 ? (
-              waContacts.map((c) => (
-                <a
-                  key={c.key}
-                  href={c.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Chat with ${c.name} on WhatsApp`}
-                  className="bg-[#25D366] text-white px-2.5 py-1 rounded-full font-bold flex items-center gap-1 hover:bg-[#1eb85a]"
-                >
-                  <MessageCircle className="w-3 h-3" />
-                  WhatsApp {c.shortName}
-                </a>
-              ))
-            ) : (
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-[#25D366] text-white px-3 py-1 rounded-full font-bold flex items-center gap-1"
-              >
-                <MessageCircle className="w-3 h-3" />
-                WhatsApp
-              </a>
-            )}
-          </div>
+
+      {/* Quiet announcement strip — upper-right intentionally kept uncluttered & PWA window-controls safe */}
+      <div className="bg-navy-dark border-b border-white/10 text-[11px] leading-tight asp-safe-top asp-titlebar-strip flex items-center">
+        <div className="mx-auto w-full max-w-7xl asp-titlebar-inner py-1.5 flex items-center gap-3 min-w-0">
+          <p className="text-white/75 truncate">{availabilityText}</p>
+          <span className="hidden sm:inline text-white/25" aria-hidden="true">
+            •
+          </span>
+          <span className="hidden sm:inline text-white/60 whitespace-nowrap">
+            Language: {languagesText}
+          </span>
         </div>
       </div>
-      <div className="mx-auto max-w-7xl asp-safe-x flex items-center justify-between h-16">
-        <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
+
+      {/* Main single-line navigation bar */}
+      <div className="mx-auto max-w-7xl asp-safe-x h-[66px] flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 font-bold tracking-tight shrink-0 group"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 120 120"
-            className="w-8 h-8 shrink-0"
+            className="w-9 h-9 shrink-0 transition-transform group-hover:scale-[1.03]"
             aria-hidden="true"
           >
             <rect width="120" height="120" rx="24" fill="#0A1E31" />
@@ -131,113 +164,181 @@ export default function Header({
               ASP
             </text>
           </svg>
-          <span className="hidden sm:inline uppercase">{displayName}</span>
-          <span className="sm:hidden">ASP</span>
+          <span className="hidden xl:inline uppercase text-[13px] tracking-[0.04em] whitespace-nowrap">
+            {displayName}
+          </span>
+          <span className="hidden sm:inline xl:hidden uppercase text-xs tracking-[0.04em] whitespace-nowrap leading-none">
+            Academic Support
+            <span className="block text-[10px] font-medium text-white/65 tracking-[0.12em] mt-0.5">
+              PLATFORM
+            </span>
+          </span>
+          <span className="sm:hidden uppercase text-sm tracking-wider">ASP</span>
         </Link>
-        <nav className="hidden lg:flex items-center gap-5" aria-label="Main">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} className="text-sm hover:text-amber">
-              {l.label}
-            </Link>
-          ))}
-          <Link
-            href="/founder-login"
-            className="text-xs border border-amber text-amber px-3 py-1.5 rounded-full font-bold"
-          >
-            Founder Login
-          </Link>
-          <Link href="/login" className="text-sm border border-white/40 px-3 py-1.5 rounded">
-            Login
-          </Link>
-          <Link
-            href="/register"
-            className="text-sm bg-teal px-4 py-2 rounded font-semibold hover:bg-teal-dark"
-          >
-            Get Started
-          </Link>
-        </nav>
-        <button
-          type="button"
-          className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md hover:bg-white/10"
-          style={{ touchAction: "manipulation" }}
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
-          aria-expanded={open}
+
+        {/* Center primary links */}
+        <nav
+          className="hidden lg:flex items-center gap-1 xl:gap-1.5"
+          aria-label="Main"
         >
-          {open ? <X /> : <Menu />}
-        </button>
-      </div>
-      {hasSocial && (
-        <div className="hidden lg:block border-t border-white/10">
-          <div className="mx-auto max-w-7xl px-4 py-2 flex items-center justify-between">
-            <SocialLinksRow links={socialLinks} compact />
-            <p className="text-xs text-white/50">Follow us on our official channels</p>
+          {PRIMARY_LINKS.map((l) => {
+            const active = isActive(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={`px-2.5 xl:px-3 py-2 rounded-lg text-[13.5px] font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? "text-amber bg-white/[0.07]"
+                    : "text-white/85 hover:text-white hover:bg-white/[0.05]"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+
+          {/* Secondary links grouped neatly in More dropdown */}
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-2 rounded-lg text-[13.5px] font-medium whitespace-nowrap transition-colors ${
+                isMoreActive || moreOpen
+                  ? "text-amber bg-white/[0.07]"
+                  : "text-white/85 hover:text-white hover:bg-white/[0.05]"
+              }`}
+            >
+              <span>More</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {moreOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-1.5 z-50"
+              >
+                {MORE_LINKS.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      onClick={() => setMoreOpen(false)}
+                      className={`block px-4 py-2.5 transition-colors ${
+                        active ? "bg-teal/10 text-navy" : "hover:bg-slate-50 text-navy"
+                      }`}
+                    >
+                      <span className="block text-sm font-semibold leading-tight">
+                        {item.label}
+                      </span>
+                      <span className="block text-xs text-slate-500 mt-0.5">{item.desc}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      )}
-      {open && (
-        <nav className="lg:hidden bg-navy-light asp-safe-x asp-safe-bottom flex flex-col gap-3" aria-label="Mobile">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>
-              {l.label}
-            </Link>
-          ))}
-          <Link
-            href="/ai"
-            onClick={() => setOpen(false)}
-            className="text-amber font-semibold inline-flex items-center gap-1.5"
-          >
-            <Sparkles className="w-4 h-4" />
-            AI Assistant
-          </Link>
-          <InstallAppButton variant="mobile" onAfterClick={() => setOpen(false)} />
+        </nav>
+
+        {/* Right authentication controls — single-line, zero wrapping */}
+        <div className="hidden lg:flex items-center gap-2 shrink-0 pl-3 border-l border-white/15">
           <Link
             href="/founder-login"
-            onClick={() => setOpen(false)}
-            className="border border-amber text-amber px-3 py-2 rounded text-center font-bold"
+            className="text-xs border border-amber/75 text-amber px-3 py-1.5 rounded-full font-semibold whitespace-nowrap hover:bg-amber hover:text-navy transition-colors"
           >
             Founder Login
           </Link>
           <Link
             href="/login"
-            onClick={() => setOpen(false)}
-            className="border border-white/40 px-3 py-2 rounded text-center"
+            className="text-[13px] border border-white/35 text-white px-3.5 py-1.5 rounded-lg font-medium whitespace-nowrap hover:border-white hover:bg-white/10 transition-colors"
           >
             Login
           </Link>
           <Link
             href="/register"
-            onClick={() => setOpen(false)}
-            className="bg-teal text-white px-4 py-2 rounded text-center font-semibold"
+            className="text-[13px] bg-teal text-white px-4 py-1.5 rounded-lg font-semibold whitespace-nowrap hover:bg-teal-dark transition-colors shadow-sm"
           >
             Get Started
           </Link>
-          {waContacts.length > 0 ? (
-            <div className="grid grid-cols-1 gap-2">
-              {waContacts.map((c) => (
-                <a
-                  key={c.key}
-                  href={c.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-[#25D366] text-white px-4 py-2 rounded text-center font-bold text-sm"
-                >
-                  WhatsApp {c.name} ({c.phone})
-                </a>
-              ))}
-            </div>
-          ) : (
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-[#25D366] text-white px-4 py-2 rounded text-center font-bold"
+        </div>
+
+        {/* Mobile menu toggle */}
+        <button
+          type="button"
+          className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+          style={{ touchAction: "manipulation" }}
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Toggle menu"
+          aria-expanded={open}
+        >
+          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {hasSocial && (
+        <div className="hidden lg:block border-t border-white/10 bg-navy-dark/40">
+          <div className="mx-auto max-w-7xl px-4 py-1.5 flex items-center justify-between">
+            <SocialLinksRow links={socialLinks} compact />
+            <p className="text-[11px] text-white/50">Official platform channels</p>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile navigation drawer */}
+      {open && (
+        <nav
+          className="lg:hidden bg-navy-light border-t border-white/10 asp-safe-x asp-safe-bottom pt-3 pb-5 flex flex-col gap-1"
+          aria-label="Mobile"
+        >
+          {ALL_MOBILE_LINKS.map((l) => {
+            const active = isActive(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setOpen(false)}
+                className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  active ? "bg-white/10 text-amber" : "text-white/90 hover:bg-white/5"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+          <div className="grid grid-cols-2 gap-2 pt-3 mt-2 border-t border-white/15">
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="border border-white/40 px-3 py-2.5 rounded-lg text-center text-sm font-medium hover:bg-white/10"
             >
-              WhatsApp Us
-            </a>
-          )}
+              Login
+            </Link>
+            <Link
+              href="/register"
+              onClick={() => setOpen(false)}
+              className="bg-teal text-white px-3 py-2.5 rounded-lg text-center text-sm font-semibold hover:bg-teal-dark"
+            >
+              Get Started
+            </Link>
+          </div>
+          <Link
+            href="/founder-login"
+            onClick={() => setOpen(false)}
+            className="mt-2 border border-amber/80 text-amber px-3 py-2.5 rounded-lg text-center text-sm font-semibold hover:bg-amber hover:text-navy transition-colors"
+          >
+            Founder Login
+          </Link>
           {hasSocial && (
-            <div className="pt-2 border-t border-white/10">
+            <div className="pt-3 mt-2 border-t border-white/10">
               <SocialLinksRow links={socialLinks} />
             </div>
           )}

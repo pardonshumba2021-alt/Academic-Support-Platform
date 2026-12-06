@@ -167,6 +167,38 @@ export default function PaymentMethodsSection({
               </article>
             );
           })}
+
+          {/* Balanced 6th card so the 3-column desktop grid has symmetric rows */}
+          <article className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-5 flex flex-col justify-between hover:border-teal/50 transition-colors">
+            <div>
+              <div className="flex items-start justify-between gap-3">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-teal/10 text-teal shrink-0">
+                  <Landmark className="w-5 h-5" aria-hidden />
+                </span>
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200/80 text-slate-700">
+                  On request
+                </span>
+              </div>
+              <h3 className="font-bold text-navy text-base mt-4">
+                International &amp; Other Transfers
+              </h3>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                {brand.otherMethods ||
+                  "International bank transfers and other approved arrangements can be quoted on request."}
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700">
+                Agreed before invoice issue
+              </span>
+              <Link
+                href="/contact"
+                className="text-xs font-semibold text-teal hover:underline shrink-0"
+              >
+                Enquire →
+              </Link>
+            </div>
+          </article>
         </div>
 
         <div className="grid md:grid-cols-3 gap-4 mt-6">
