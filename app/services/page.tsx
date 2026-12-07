@@ -26,11 +26,15 @@ export default async function ServicesPage({
     .order("sort_order")
     .order("title");
 
-  // Deduplicate exact duplicate titles cleanly while keeping all slugs directly accessible
+  // Deduplicate exact and singular/plural duplicate titles (matching Home & AI Assistant)
+  // while keeping every active slug directly accessible at /services/[slug].
   const allServices: any[] = [];
   const seen = new Set<string>();
   for (const s of rawServices || []) {
-    const key = String(s.title || "").trim().toLowerCase();
+    const key = String(s.title || "")
+      .trim()
+      .toLowerCase()
+      .replace(/s$/, "");
     if (key && !seen.has(key)) {
       seen.add(key);
       allServices.push(s);

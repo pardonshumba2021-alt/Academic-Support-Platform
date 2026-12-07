@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export async function GET(req: NextRequest) {
   const platform = (req.nextUrl.searchParams.get("platform") || "windows").toLowerCase();
   const siteUrl = (
@@ -16,7 +25,7 @@ export async function GET(req: NextRequest) {
 <plist version="1.0">
 <dict>
   <key>URL</key>
-  <string>${siteUrl}/</string>
+  <string>${escapeXml(siteUrl)}/</string>
 </dict>
 </plist>
 `;
@@ -25,6 +34,25 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "application/octet-stream",
         "Content-Disposition": 'attachment; filename="Academic-Support-Platform.webloc"',
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  if (platform === "linux") {
+    const desktop = `[Desktop Entry]
+Version=1.0
+Type=Link
+Name=Academic Support Platform
+Comment=Integrity-led academic guidance, order tracking, and appointments
+URL=${siteUrl}/
+Icon=web-browser
+`;
+    return new NextResponse(desktop, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/x-desktop; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="Academic-Support-Platform.desktop"',
         "Cache-Control": "no-store",
       },
     });

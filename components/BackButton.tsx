@@ -18,6 +18,7 @@ const ROUTE_LABELS: Record<string, string> = {
   faq: "FAQs & Help",
   contact: "Contact Us",
   ai: "AI Assistant",
+  download: "Download App",
   login: "Sign In",
   "founder-login": "Founder Login",
   register: "Register",
@@ -137,7 +138,7 @@ export function BackButton({
       type="button"
       onClick={handleBack}
       aria-label="Go back to previous page"
-      className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy bg-white border border-slate-300 hover:border-teal hover:text-teal px-3 py-1.5 rounded-full shadow-xs transition"
+      className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy bg-white border border-slate-300 hover:border-teal hover:text-teal px-3 py-1.5 rounded-full shadow-sm transition"
     >
       <ArrowLeft className="w-3.5 h-3.5" />
       <span>{label}</span>

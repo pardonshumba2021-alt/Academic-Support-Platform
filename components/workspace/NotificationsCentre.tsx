@@ -201,7 +201,8 @@ export default function NotificationsCentre({
 
   async function markRead(id: string) {
     const s = createClient();
-    await s.from("notifications").update({ is_read: true }).eq("id", id);
+    const { error } = await s.from("notifications").update({ is_read: true }).eq("id", id);
+    if (error) return;
     setInbox((prev) => prev.map((x) => (x.id === id ? { ...x, is_read: true } : x)));
   }
 
@@ -209,19 +210,22 @@ export default function NotificationsCentre({
     const ids = inbox.filter((x) => !x.is_read).map((x) => x.id);
     if (!ids.length) return;
     const s = createClient();
-    await s.from("notifications").update({ is_read: true }).in("id", ids);
+    const { error } = await s.from("notifications").update({ is_read: true }).in("id", ids);
+    if (error) return;
     setInbox((prev) => prev.map((x) => ({ ...x, is_read: true })));
   }
 
   async function deleteInboxItem(id: string) {
     const s = createClient();
-    await s.from("notifications").delete().eq("id", id);
+    const { error } = await s.from("notifications").delete().eq("id", id);
+    if (error) return;
     setInbox((prev) => prev.filter((x) => x.id !== id));
   }
 
   async function markDispatchSent(id: string) {
     const s = createClient();
-    await s.rpc("mark_dispatch_sent_manual", { p_dispatch_id: id });
+    const { error } = await s.rpc("mark_dispatch_sent_manual", { p_dispatch_id: id });
+    if (error) return;
     setDispatches((prev) => prev.map((d) => (d.id === id ? { ...d, status: "sent" } : d)));
   }
 

@@ -166,7 +166,8 @@ export default function NotificationBell({
 
   async function markRead(id: string) {
     const supabase = createClient();
-    await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    if (error) return;
     setItems((prev) => prev.map((x) => (x.id === id ? { ...x, is_read: true } : x)));
     setUnread((c) => Math.max(0, c - 1));
   }
@@ -175,7 +176,8 @@ export default function NotificationBell({
     const unreadIds = items.filter((i) => !i.is_read).map((i) => i.id);
     if (!unreadIds.length) return;
     const supabase = createClient();
-    await supabase.from("notifications").update({ is_read: true }).in("id", unreadIds);
+    const { error } = await supabase.from("notifications").update({ is_read: true }).in("id", unreadIds);
+    if (error) return;
     setItems((prev) => prev.map((x) => ({ ...x, is_read: true })));
     setUnread(0);
   }

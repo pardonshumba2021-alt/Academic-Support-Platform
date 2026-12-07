@@ -60,7 +60,18 @@ export default function NewOrder() {
         setMsg(`Unable to load services (${svcRes.error.code || "unavailable"}). Please refresh.`);
         setIsError(true);
       } else {
-        setServices((svcRes.data || []) as ServiceOption[]);
+        const deduped: ServiceOption[] = [];
+        const seen = new Set<string>();
+        for (const s of (svcRes.data || []) as ServiceOption[]) {
+          const key = String(s.title || "")
+            .trim()
+            .toLowerCase()
+            .replace(/s$/, "");
+          if (key && seen.has(key)) continue;
+          if (key) seen.add(key);
+          deduped.push(s);
+        }
+        setServices(deduped);
       }
 
       if (userRes.data.user) {

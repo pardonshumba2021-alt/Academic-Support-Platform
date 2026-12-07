@@ -372,8 +372,8 @@ export function AssistantChatPanel({
               <div
                 className={
                   isUser
-                    ? "bg-navy text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] text-sm shadow-xs"
-                    : "bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[94%] shadow-xs"
+                    ? "bg-navy text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] text-sm shadow-sm"
+                    : "bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[94%] shadow-sm"
                 }
               >
                 {isUser ? (
@@ -431,7 +431,7 @@ export function AssistantChatPanel({
                       key={s}
                       type="button"
                       onClick={() => void sendMessage(s)}
-                      className="text-left text-xs bg-white border border-teal/35 text-teal hover:bg-teal hover:text-white px-2.5 py-1 rounded-full transition shadow-2xs"
+                      className="text-left text-xs bg-white border border-teal/35 text-teal hover:bg-teal hover:text-white px-2.5 py-1 rounded-full transition shadow-sm"
                     >
                       {s}
                     </button>
@@ -448,7 +448,7 @@ export function AssistantChatPanel({
 
         {loading && (
           <div className="flex items-start">
-            <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-500 inline-flex items-center gap-2 shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-500 inline-flex items-center gap-2 shadow-sm">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-teal" />
               Checking live published information…
             </div>
