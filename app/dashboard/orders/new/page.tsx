@@ -592,6 +592,27 @@ export default function NewOrder() {
             )}
           </div>
 
+          {/* Payment Terms Note */}
+          <div
+            className="management-field wide"
+            style={{
+              padding: "11px 14px",
+              borderRadius: 10,
+              border: "1px solid rgba(14, 124, 123, 0.35)",
+              background: "rgba(14, 124, 123, 0.08)",
+              fontSize: 12.5,
+              lineHeight: 1.55,
+            }}
+          >
+            <strong>Standard payment terms:</strong> Submitting an order is free and receives a written
+            quote after review. Once approved, a <strong>50% deposit</strong> is required prior to
+            commencement of work on all services, with the remaining <strong>50% balance</strong>{" "}
+            settled in full prior to delivery and release of the finished task.{" "}
+            <Link href="/payments" target="_blank" className="text-link" style={{ display: "inline" }}>
+              View payment methods →
+            </Link>
+          </div>
+
           {/* Integrity Ack */}
           <label className="management-field wide">
             <span className="management-check" style={{ alignItems: "flex-start" }}>

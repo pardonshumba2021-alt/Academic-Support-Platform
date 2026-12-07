@@ -3,6 +3,7 @@ import { Search, X } from "lucide-react";
 import { publicRates, rateLabel } from "@/lib/management/pricing";
 import { createClient } from "@/lib/supabase/server";
 import ServiceCard from "@/components/ServiceCard";
+import ServiceDepositNotice from "@/components/ServiceDepositNotice";
 import { publicConfig } from "@/lib/management/public-config";
 
 export const metadata = { title: "Services" };
@@ -77,6 +78,8 @@ export default async function ServicesPage({
         {cfg.service_page.title}
       </h1>
       <p className="text-slate-600 mt-2 max-w-3xl public-copy">{cfg.service_page.description}</p>
+
+      <ServiceDepositNotice depositMode={cfg.commercial.deposit_mode} className="mt-6" />
 
       <form className="mt-6 flex items-center max-w-lg bg-white border border-slate-300 rounded-full p-1.5 shadow-sm focus-within:border-teal">
         <label htmlFor="catalogue-search" className="sr-only">

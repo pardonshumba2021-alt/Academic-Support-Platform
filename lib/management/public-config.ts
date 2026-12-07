@@ -13,6 +13,9 @@ export type PublicConfig = {
   social: Record<string, string>;
 };
 
+export const DEFAULT_DEPOSIT_POLICY =
+  "A 50% deposit is required prior to commencement of work on all services, with the remaining 50% balance settled in full prior to delivery and release of the finished task.";
+
 const defaults: PublicConfig = {
   social: {},
   business: {
@@ -85,7 +88,7 @@ const defaults: PublicConfig = {
   },
   commercial: {
     quote_validity_days: 14,
-    deposit_mode: "No standard deposit rule has been approved.",
+    deposit_mode: DEFAULT_DEPOSIT_POLICY,
     turnaround_rule: "Agree timing in the written quote.",
     refund_rule: "Refund terms must be confirmed in the written agreement.",
     revision_rule: "Agree any revision scope in the written quote.",

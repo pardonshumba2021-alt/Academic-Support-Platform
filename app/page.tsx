@@ -23,6 +23,7 @@ import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 import { createClient } from "@/lib/supabase/server";
 import ServiceCard from "@/components/ServiceCard";
+import ServiceDepositNotice from "@/components/ServiceDepositNotice";
 import PaymentMethodsSection from "@/components/PaymentMethodsSection";
 import { FounderAvatar } from "@/components/FounderMediaViewer";
 import { InstallAppButton } from "@/components/pwa/InstallAppProvider";
@@ -417,6 +418,12 @@ export default async function Home() {
                 : "Contact us to discuss your learning goals and available support."}
             </div>
           )}
+
+          <ServiceDepositNotice
+            depositMode={c.commercial.deposit_mode}
+            compact
+            className="mt-7"
+          />
         </div>
       </section>
 

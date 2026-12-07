@@ -1154,19 +1154,34 @@ export function generateAssistantReply(
     const acctNote = String(ctx.payments?.account_holder_note || "").trim();
     const instr = String(ctx.payments?.instructions || "").trim();
 
+    const depositRaw = String(ctx.commercial?.deposit_mode || "").trim();
+    const depositLine =
+      depositRaw && depositRaw.toLowerCase() !== "none"
+        ? `• **Payment schedule:** ${depositRaw}\n`
+        : "";
+    const hasFiftySplit = /\b50%\b/.test(depositRaw);
+    const stepTwo = hasFiftySplit
+      ? `2. Settle the **50% deposit** before work commences, using your **invoice number** as the payment reference.\n`
+      : `2. Transfer via your chosen channel using your **invoice number** as the payment reference.\n`;
+    const stepFour = hasFiftySplit
+      ? `4. Settle the remaining **50% balance** in full prior to delivery and release of the finished task.\n`
+      : "";
+
     sections.push({
       id: "payments",
       heading: String(ctx.payments?.headline || "Accepted Payment Methods"),
       body:
         `${channelLines.join("\n")}\n\n` +
         `• **Accepted currencies:** ${currencies}\n` +
+        depositLine +
         `${other ? `• **Other / international:** ${other}\n` : ""}` +
         `${acctNote ? `• **Verification:** ${acctNote}\n` : ""}\n` +
         `**How manual payment works:**\n` +
         `1. Request a written quote and receive your official invoice.\n` +
-        `2. Transfer via your chosen channel using your **invoice number** as the payment reference.\n` +
-        `3. Submit proof of payment in your student portal (\`/dashboard/invoices\`) or via WhatsApp/email to **${pardon.shortName}** or **${tatenda.shortName}** for manual verification and an official printable branded PDF receipt.\n\n` +
-        `⚠️ **Security:** ${instr || "Never share your PIN, OTP, password, or full card number with anyone."} Automated online card and PayPal checkouts are currently disabled.`,
+        stepTwo +
+        `3. Submit proof of payment in your student portal (\`/dashboard/invoices\`) or via WhatsApp/email to **${pardon.shortName}** or **${tatenda.shortName}** for manual verification and an official printable branded PDF receipt.\n` +
+        stepFour +
+        `\n⚠️ **Security:** ${instr || "Never share your PIN, OTP, password, or full card number with anyone."} Automated online card and PayPal checkouts are currently disabled.`,
       actions: [
         { label: "View Payment Methods", href: "/payments", tone: "primary" },
         { label: "Submit Proof of Payment", href: "/dashboard/invoices", tone: "neutral" },
@@ -1427,6 +1442,12 @@ export function generateAssistantReply(
           ),
         );
 
+        const svcDepositRaw = String(ctx.commercial?.deposit_mode || "").trim();
+        const svcDepositLine =
+          svcDepositRaw && svcDepositRaw.toLowerCase() !== "none"
+            ? `\n\n**Payment terms:** ${svcDepositRaw}`
+            : "";
+
         sections.push({
           id: "service-detail",
           heading:
@@ -1435,7 +1456,7 @@ export function generateAssistantReply(
               : "Matching Learning Support Services",
           body:
             `Yes — here ${matchedServices.length === 1 ? "are the published details for our matching service" : "are our active services matching your question"}:\n\n` +
-            `${blocks.join("\n\n")}\n\n` +
+            `${blocks.join("\n\n")}${svcDepositLine}\n\n` +
             `All support preserves your authorship — we teach, guide, and critique while **you remain the author** of your work.`,
           actions: sActions,
           suggestions: [
@@ -1467,11 +1488,18 @@ export function generateAssistantReply(
             .join("\n")
         : `Tutoring & module coaching, research & methodology guidance, statistics/data analysis instruction (SPSS, Python, SQL, STATA), academic writing instruction, proofreading & editing (within institutional rules), citation & referencing guidance, study skills, O/A Level projects, topic formulation, and proposal guidance.`;
 
+    const catDepositRaw = String(ctx.commercial?.deposit_mode || "").trim();
+    const catDepositLine =
+      catDepositRaw && catDepositRaw.toLowerCase() !== "none"
+        ? `**Payment terms (all services):** ${catDepositRaw}\n\n`
+        : "";
+
     sections.push({
       id: "services-catalogue",
       heading: `${String(ctx.service_page?.title || "Active Learning Support Services")} (${uniqueServices.length})`,
       body:
         `${listText}\n\n` +
+        catDepositLine +
         `Every service supports **student-authored work only**. Ask me about **any specific service above** to see what's included, excluded, and delivery format!`,
       actions: [
         { label: "Open Full Catalogue", href: "/services", tone: "primary" },
