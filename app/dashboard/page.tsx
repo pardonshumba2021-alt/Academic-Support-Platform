@@ -47,6 +47,7 @@ export default async function Page() {
           title={`Welcome back, ${profile.full_name.split(" ")[0]}.`}
           description="Submit orders, upload and download files (PDF, Word, Excel, CSV, photos), and track updates on every sequential ASP order."
         />
+        {profile.role === "student" && <Link href="/dashboard/messages" className="exec-button ghost" style={{ marginTop: 15 }}>Join student discussions <ArrowUpRight size={14} /></Link>}
         <Link href="/dashboard/orders/new" className="exec-button primary" style={{ marginTop: 15 }}>
           Start a new order <ArrowUpRight size={14} />
         </Link>

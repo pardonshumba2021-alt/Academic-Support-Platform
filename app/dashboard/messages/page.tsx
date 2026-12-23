@@ -1,2 +1,6 @@
-import PlannedModule from "@/components/workspace/PlannedModule";
-export default function Page(){return <PlannedModule section="CONVERSATIONS" title="Learning starts with a good conversation." purpose="A dedicated, private place for case-linked messages\u2014scheduled for the operations release." requirements={["Limit access to the client and authorized participants in the relevant case.", "Use approved notification providers and consent preferences; do not leak sensitive message content.", "Provide delivery status, abuse controls, and a clear path to human escalation."]}/>;}
+import CommunityWorkspace, { type CommunityQuery } from "@/components/community/CommunityWorkspace";
+
+export const metadata = { title: "Student Discussions" };
+export default function Page({ searchParams }: { searchParams: CommunityQuery }) {
+  return <CommunityWorkspace searchParams={searchParams} />;
+}

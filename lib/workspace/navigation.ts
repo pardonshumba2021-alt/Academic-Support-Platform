@@ -42,6 +42,7 @@ export const founderNav = [
     label: "WORKSPACE",
     items: [
       { href: "/admin/founder", label: "Live Command Center", icon: LayoutDashboard },
+      { href: "/admin/community", label: "Community oversight", icon: MessageSquare },
       { href: "/admin/analytics", label: "Live Traffic & Bloggers", icon: Radio },
       { href: "/admin/orders", label: "Orders & files", icon: ClipboardList },
       { href: "/admin/appointments", label: "Appointments", icon: CalendarDays },
@@ -113,7 +114,7 @@ export const studentNav = [
       { href: "/dashboard/orders/new", label: "New order", icon: FileText },
       { href: "/dashboard/files", label: "Files & downloads", icon: FolderLock },
       { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
-      { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
+      { href: "/dashboard/messages", label: "Discussions", icon: MessageSquare },
       { href: "/dashboard/invoices", label: "Invoices", icon: Receipt },
       { href: "/dashboard/appointments", label: "Appointments", icon: CalendarDays },
       { href: "/dashboard/settings", label: "Settings & privacy", icon: SlidersHorizontal },

@@ -78,7 +78,8 @@ export default function WorkspaceShell({
     if (search) setSearch(false);
   }
 
-  const groups =
+  const canSeePage = ({ href }: { href: string }) => href === "/admin/community" ? role === "owner" : href === "/dashboard/messages" ? role === "student" : true;
+  const baseGroups =
     kind === "employee"
       ? navigationFor(kind)
       : [
@@ -88,9 +89,10 @@ export default function WorkspaceShell({
             items: [{ href: "/manage", label: "My management permissions", icon: ShieldCheck }],
           },
         ];
+  const groups = baseGroups.map((group) => ({ ...group, items: group.items.filter(canSeePage) }));
   const allPages =
     kind === "founder" || (kind === "finance" && ["owner", "admin"].includes(role))
-      ? searchablePages
+      ? searchablePages.filter(canSeePage)
       : groups.flatMap((g) => g.items);
   const results = allPages.filter(
     (x, i, a) =>
