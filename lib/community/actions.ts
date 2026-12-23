@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { COMMUNITY_BUCKET, COMMUNITY_FILES, COMMUNITY_ID, MAX_COMMUNITY_FILE, PHOTO_TYPES, TOPICS } from "./data";
+import { COMMUNITY_BUCKET, COMMUNITY_FILES, COMMUNITY_ID, PHOTO_TYPES, TOPICS, VIDEO_TYPES, sizeLimitFor } from "./data";
 
 type Status = { error?: string; ok?: string };
 const text = (form: FormData, name: string) => String(form.get(name) || "").trim();
@@ -22,6 +22,8 @@ function validSignature(bytes: Uint8Array, ext: string) {
   if (ext === "png") return prefix([137,80,78,71,13,10,26,10]);
   if (ext === "webp") return prefix([82,73,70,70]) && bytes.slice(8,12).join(",") === "87,69,66,80";
   if (ext === "pdf") return prefix([37,80,68,70,45]);
+  if (ext === "mp4") return bytes.slice(4,8).join(",") === "102,116,121,112";
+  if (ext === "webm") return prefix([26,69,223,163]);
   return prefix([80,75,3,4]);
 }
 
@@ -38,7 +40,7 @@ export async function publishCommunityPost(_: Status, form: FormData): Promise<S
   if (file instanceof File && file.size) {
     const ext = file.name.split(".").pop()?.toLowerCase() || "";
     const mime = Object.hasOwn(COMMUNITY_FILES,ext) ? COMMUNITY_FILES[ext as keyof typeof COMMUNITY_FILES] : null;
-    if (!mime || file.size > MAX_COMMUNITY_FILE) return { error: "Choose a JPG, PNG, WebP, PDF, DOCX or XLSX file up to 3 MB." };
+    if (!mime || file.size > sizeLimitFor(mime)) return { error: "Choose a JPG, PNG, WebP, PDF, DOCX or XLSX file up to 3 MB, or an MP4 or WebM video up to 25 MB." };
     if (!validSignature(new Uint8Array(await file.slice(0,12).arrayBuffer()),ext)) return { error: "The attachment does not match the selected file format." };
     name = `${file.name.slice(0, -(ext.length + 1)).replace(/[\u0000-\u001f\u007f/\\]/g,"_").trim().slice(0,145) || "attachment"}.${ext}`;
     key = `${user.id}/${crypto.randomUUID()}`;
@@ -83,15 +85,17 @@ export async function communityControl(_: Status, form: FormData): Promise<Statu
 type Db = Awaited<ReturnType<typeof createClient>>;
 type Upload = { key: string | null; type: string | null; error?: string };
 
-async function uploadImage(db: Db, userId: string, file: FormDataEntryValue | null): Promise<Upload> {
+async function uploadMedia(db: Db, userId: string, file: FormDataEntryValue | null, allowed: string[]): Promise<Upload> {
   if (!(file instanceof File) || !file.size) return { key: null, type: null };
   const ext = file.name.split(".").pop()?.toLowerCase() || "";
   const mime = Object.hasOwn(COMMUNITY_FILES, ext) ? COMMUNITY_FILES[ext as keyof typeof COMMUNITY_FILES] : null;
-  if (!mime || !PHOTO_TYPES.includes(mime) || file.size > MAX_COMMUNITY_FILE) return { key: null, type: null, error: "Choose a JPG, PNG or WebP image up to 3 MB." };
-  if (!validSignature(new Uint8Array(await file.slice(0,12).arrayBuffer()),ext)) return { key: null, type: null, error: "The image does not match the selected file format." };
+  const label = allowed.some((type) => VIDEO_TYPES.includes(type)) ? "JPG, PNG, WebP, MP4 or WebM" : "JPG, PNG or WebP";
+  const limit = allowed.some((type) => VIDEO_TYPES.includes(type)) ? "25 MB" : "3 MB";
+  if (!mime || !allowed.includes(mime) || file.size > sizeLimitFor(mime)) return { key: null, type: null, error: `Choose a ${label} file up to ${limit}.` };
+  if (!validSignature(new Uint8Array(await file.slice(0,12).arrayBuffer()),ext)) return { key: null, type: null, error: "The file does not match the selected format." };
   const key = `${userId}/${crypto.randomUUID()}`;
   const { error } = await db.storage.from(COMMUNITY_BUCKET).upload(key,file,{contentType:mime, upsert:false, cacheControl:"0"});
-  if (error) return { key: null, type: null, error: "The image could not be uploaded. Check your connection and try again." };
+  if (error) return { key: null, type: null, error: "The file could not be uploaded. Check your connection and try again." };
   return { key, type: mime };
 }
 
@@ -104,7 +108,7 @@ export async function saveCommunityProfile(_: Status, form: FormData): Promise<S
   const { db, user } = await getContext();
   if (!user) return { error: "Sign in with a verified account to edit your profile." };
   const { data: current } = await db.from("community_profiles").select("photo_key,photo_type").eq("user_id",user.id).maybeSingle();
-  const upload = await uploadImage(db, user.id, form.get("photo"));
+  const upload = await uploadMedia(db, user.id, form.get("photo"), PHOTO_TYPES);
   if (upload.error) return { error: upload.error };
   const { error } = await db.rpc("community_save_profile", {
     p_bio: bio, p_study_area: area || null, p_interests: interests,
@@ -124,7 +128,7 @@ export async function publishCommunityStory(_: Status, form: FormData): Promise<
   if (body.length > 280) return { error: "Keep stories to 280 characters or fewer." };
   const { db, user } = await getContext();
   if (!user) return { error: "Sign in with a verified account to share a story." };
-  const upload = await uploadImage(db, user.id, form.get("image"));
+  const upload = await uploadMedia(db, user.id, form.get("image"), [...PHOTO_TYPES, ...VIDEO_TYPES]);
   if (upload.error) return { error: upload.error };
   if (!body && !upload.key) return { error: "Add some text or an image to share a story." };
   const { error } = await db.rpc("community_publish_story", { p_body: body, p_image_key: upload.key, p_image_type: upload.type });

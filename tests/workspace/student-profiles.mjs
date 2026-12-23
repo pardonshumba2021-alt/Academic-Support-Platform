@@ -21,6 +21,7 @@ await db.exec(`
 `);
 await db.exec(readFileSync(new URL('../../supabase/migrations/20261223083546_student_community.sql',import.meta.url),'utf8'));
 await db.exec(readFileSync(new URL('../../supabase/migrations/20261223090104_student_profiles_social.sql',import.meta.url),'utf8'));
+await db.exec(readFileSync(new URL('../../supabase/migrations/20261223092222_student_video_sharing.sql',import.meta.url),'utf8'));
 
 async function as(uid,sql,args=[],role='authenticated') {
   await db.exec(`begin; set local role ${role}; select set_config('request.jwt.claim.sub','${uid}',true);`);
@@ -168,5 +169,26 @@ assert.equal((await fileRow(peer,newPhoto)).length,1);
 await as(student,'select public.community_mark_notifications_read()');
 assert.equal((await notifications(student)).every((row) => row.read_at !== null),true);
 
+
+// Short video: posts and stories accept MP4/WebM, reject other types, and follow the same visibility rules.
+const videoPost = `${student}/${id(40)}`;
+await insertFile(student,videoPost,'video/mp4');
+const videoThread = await as(student,'select public.community_publish($1,$2,$3,$4,$5,$6,$7) id',['general',null,null,'Two-minute video tip','Watch this short walkthrough',videoPost,'walkthrough.mp4']);
+assert.equal((await readPost(peer,videoThread[0].id)).length,1,'peers can read video posts they can access');
+assert.equal((await readPost(peer,videoThread[0].id))[0].attachment_type,'video/mp4');
+assert.equal((await fileRow(peer,videoPost)).length,1,'video attachments follow post visibility');
+assert.equal((await fileRow(thirdStudent,videoPost)).length,1,'video attachments on open threads are visible to students');
+const badVideo = `${student}/${id(41)}`;
+await insertFile(student,badVideo,'video/quicktime');
+await assert.rejects(as(student,'select public.community_publish($1,$2,$3,$4,$5,$6,$7) id',['general',null,null,'Unsupported format','Body',badVideo,'clip.mov']),e=>e.code==='22023');
+const storyVideo = `${student}/${id(42)}`;
+await insertFile(student,storyVideo,'video/webm');
+await as(peer,'select public.community_follow_student($1,true)',[student]);
+await as(student,'select public.community_publish_story($1,$2,$3) id',['',storyVideo,'video/webm']);
+assert.equal((await as(peer,'select id from public.community_stories where image_key=$1',[storyVideo])).length,1,'followers see video stories');
+assert.equal((await fileRow(peer,storyVideo)).length,1,'followers can stream story video');
+assert.equal((await fileRow(thirdStudent,storyVideo)).length,0,'non-followers cannot stream story video');
+await assert.rejects(as(student,'select public.community_publish_story($1,$2,$3) id',['',badVideo,'video/quicktime']),e=>e.code==='22023');
+await assert.rejects(as(student,'select public.community_save_profile($1,$2,$3,$4,$5)',['Bio',null,[],storyVideo,'video/webm']),e=>e.code==='22023','profile photos stay images only');
 console.log('PASS: student profiles, photo visibility, follow notifications, 24-hour stories, likes and private dislikes, blocks, suggestions and profile photo lifecycle.');
 await db.close();

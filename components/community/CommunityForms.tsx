@@ -3,7 +3,8 @@
 import { useActionState, useRef, useState } from "react";
 import { Paperclip, Send, X } from "lucide-react";
 import { communityControl, publishCommunityPost } from "@/lib/community/actions";
-import { COMMUNITY_FILES, MAX_COMMUNITY_FILE } from "@/lib/community/data";
+import { COMMUNITY_FILES, MAX_COMMUNITY_FILE, MAX_VIDEO_SECONDS, VIDEO_TYPES } from "@/lib/community/data";
+import { checkVideo } from "@/lib/community/videoCheck";
 
 export function Composer({ scope, group, parent, staff, audience, reportId }: {
   scope: string; group?: string; parent?: string; staff: boolean; audience: string; reportId?: string;
@@ -31,14 +32,16 @@ export function Composer({ scope, group, parent, staff, audience, reportId }: {
         placeholder={parent ? "Add to the conversation…" : scope === "feedback" ? "Tell the founders what you’d like them to know…" : "Ask a question or share what you’ve learned…"} className="workspace-input" disabled={pending} /></label>
       <div className="community-compose-toolbar">
         <div className="community-attachments">
-          <label className="community-upload"><Paperclip size={16} aria-hidden="true" /> <span>Add image or document</span>
-            <input ref={input} aria-label="Add image or document" name="attachment" type="file" accept={Object.keys(COMMUNITY_FILES).map((ext) => `.${ext}`).join(",")} disabled={pending} onChange={(event) => {
+          <label className="community-upload"><Paperclip size={16} aria-hidden="true" /> <span>Add image, video or document</span>
+            <input ref={input} aria-label="Add image, video or document" name="attachment" type="file" accept={Object.keys(COMMUNITY_FILES).map((ext) => `.${ext}`).join(",")} disabled={pending} onChange={async (event) => {
               const picked = event.target.files?.[0] || null;
-              if (picked && picked.size > MAX_COMMUNITY_FILE) { event.target.value = ""; setFile(null); setFileError("Choose a file up to 3 MB."); }
+              if (!picked) { setFile(null); setFileError(""); return; }
+              const error = VIDEO_TYPES.includes(picked.type) || /\.(mp4|webm)$/i.test(picked.name) ? await checkVideo(picked) : picked.size > MAX_COMMUNITY_FILE ? "Choose a file up to 3 MB." : null;
+              if (error) { event.target.value = ""; setFile(null); setFileError(error); }
               else { setFile(picked); setFileError(""); }
             }} />
           </label>
-          <small className="community-muted">One file · up to 3 MB</small>
+          <small className="community-muted">One file · documents and images up to 3 MB · videos up to 25 MB and {MAX_VIDEO_SECONDS} seconds</small>
           {file && <button type="button" disabled={pending} className="community-chip" onClick={() => {
             if (input.current) input.current.value = "";
             setFile(null);

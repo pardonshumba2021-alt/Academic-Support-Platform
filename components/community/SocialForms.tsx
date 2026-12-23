@@ -5,9 +5,11 @@
 import { useActionState, useRef, useState } from "react";
 import { Camera, Ban, ThumbsDown, ThumbsUp, UserCheck, X } from "lucide-react";
 import { communitySocialAction, publishCommunityStory, saveCommunityProfile } from "@/lib/community/actions";
-import { MAX_COMMUNITY_FILE } from "@/lib/community/data";
+import { MAX_COMMUNITY_FILE, MAX_VIDEO_SECONDS, VIDEO_TYPES } from "@/lib/community/data";
+import { checkVideo } from "@/lib/community/videoCheck";
 
 const PHOTO_ACCEPT = ".jpg,.jpeg,.png,.webp";
+const STORY_ACCEPT = ".jpg,.jpeg,.png,.webp,.mp4,.webm";
 
 export function SocialControl({ intent, id, enabled, label, primary = false, tone = "ghost" }: {
   intent: string; id?: string; enabled: boolean; label: string; primary?: boolean; tone?: "ghost" | "danger";
@@ -88,18 +90,22 @@ export function StoryForm() {
   const [fileError, setFileError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   return <form action={action} className="community-compose community-story-form" key={state.ok || "compose"}>
-    <div><h3>Share a story</h3><p className="community-muted">Text or one image. Stories disappear after 24 hours and are seen by students who follow you.</p></div>
+    <div><h3>Share a story</h3><p className="community-muted">Text, one photo or one short video. Stories disappear after 24 hours and are seen by students who follow you.</p></div>
     <label className="community-field">Story<textarea name="body" maxLength={280} rows={2} placeholder="What did you learn, finish or celebrate today?" className="workspace-input" disabled={pending} /></label>
     <div className="community-compose-toolbar">
       <div className="community-attachments">
-        <label className="community-upload"><Camera size={16} aria-hidden="true" /> <span>Add image</span>
-          <input ref={input} aria-label="Story image" name="image" type="file" accept={PHOTO_ACCEPT} disabled={pending} onChange={(event) => {
+        <label className="community-upload"><Camera size={16} aria-hidden="true" /> <span>Add photo or video</span>
+          <input ref={input} aria-label="Story photo or video" name="image" type="file" accept={STORY_ACCEPT} disabled={pending} onChange={async (event) => {
             const picked = event.target.files?.[0] || null;
-            if (picked && picked.size > MAX_COMMUNITY_FILE) { event.target.value = ""; setFile(null); setFileError("Choose an image up to 3 MB."); }
+            if (!picked) { setFile(null); setFileError(""); return; }
+            const isVideo = VIDEO_TYPES.includes(picked.type) || /\.(mp4|webm)$/i.test(picked.name);
+            const error = isVideo ? await checkVideo(picked) : picked.size > MAX_COMMUNITY_FILE ? "Choose an image up to 3 MB." : null;
+            if (error) { event.target.value = ""; setFile(null); setFileError(error); }
             else { setFile(picked); setFileError(""); }
           }} />
         </label>
         {file && <button type="button" className="community-chip" disabled={pending} onClick={() => { if (input.current) input.current.value = ""; setFile(null); }}>Remove {file.name} <X size={13} /></button>}
+        <small className="community-muted">Videos up to 25 MB and {MAX_VIDEO_SECONDS} seconds</small>
       </div>
       <button type="submit" className="exec-button primary" disabled={pending}>{pending ? "Sharing…" : "Share story"}</button>
     </div>

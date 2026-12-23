@@ -52,7 +52,9 @@ export async function PeopleView({ supabase, userId, base }: { supabase: Supabas
               <div><strong>{name}</strong><time dateTime={story.created_at}>{when.format(new Date(story.created_at))}</time></div>
             </div>
             {story.body && <p className="community-post-body">{story.body}</p>}
-            {story.image_key && <img className="community-story-image" loading="lazy" src={storyImageUrl(story.id)} alt={`Story from ${name}`} />}
+            {story.image_key && (story.image_type?.startsWith("video/")
+              ? <video className="community-story-image community-video" controls preload="metadata" playsInline src={storyImageUrl(story.id)} aria-label={`Video story from ${name}`} />
+              : <img className="community-story-image" loading="lazy" src={storyImageUrl(story.id)} alt={`Story from ${name}`} />)}
             {story.author_id === userId && <DeleteStoryButton id={story.id} />}
           </article>;
         })}

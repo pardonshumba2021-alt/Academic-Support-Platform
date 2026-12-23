@@ -27,3 +27,11 @@ Run `npm run typecheck`, `npm run lint`, and `npm run build` from the repository
 - Suggestions rank founders first, then students in the same study area, shared groups and recent posters. They never return totals and exclude followed, blocked and dismissed students.
 - Blocking hides profiles, posts, stories and photos in both directions and removes follows between the two students.
 - Verification: `node tests/workspace/student-profiles.mjs` and `node tests/workspace/student-community.mjs` both pass locally. A live signed-in browser test is still required after deployment.
+
+## Short video sharing (T50)
+
+- Migration `20261223092222_student_video_sharing.sql`: adds MP4 and WebM to the `student-community` bucket, raises the bucket limit to 25 MB, and allows video in story media.
+- Posts, stories and status updates accept MP4 or WebM up to 25 MB and 60 seconds. Length is checked in the browser before upload and the server validates file signatures.
+- Profile photos remain image-only.
+- Files stream with byte ranges so videos can seek. Access follows the same visibility rules as images.
+- Discussions UI refresh: layered surfaces, clearer hierarchy, sticky sidebar, focus and motion refinements.

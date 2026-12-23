@@ -79,6 +79,7 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
     const link = uri({thread:post.parent_id || post.id});
     const file = `/dashboard/messages/files/${post.id}`;
     const isImage = post.attachment_type?.startsWith("image/");
+    const isVideo = post.attachment_type?.startsWith("video/");
     return (
       <article className={`community-card${post.hidden ? " community-hidden" : ""}`} key={post.id}>
         <div className="community-byline">
@@ -93,6 +94,7 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
           {/* Authenticated, same-origin image streaming; the image optimizer cannot forward the user's session. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {full && isImage && <img loading="lazy" src={`${file}?preview=1`} alt={`Attachment: ${post.attachment_name}`} />}
+          {full && isVideo && <video className="community-video" controls preload="metadata" playsInline src={`${file}?preview=1`} aria-label={`Video: ${post.attachment_name}`} />}
           <a href={file} download><FileText size={16} /> {post.attachment_name}</a>
         </div>}
         <div className="community-card-actions">
