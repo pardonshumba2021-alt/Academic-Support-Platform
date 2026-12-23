@@ -92,6 +92,7 @@ export const financeNav = [
     label: "BOOKS & CONTROLS",
     items: [
       { href: "/finance/ledger", label: "General ledger", icon: BookOpenCheck },
+      { href: "/finance/profit-loss", label: "Profit or loss", icon: ChartNoAxesCombined },
       { href: "/finance/balance-sheet", label: "Balance sheet", icon: Landmark },
       { href: "/finance/cash-flow", label: "Cash flow (IAS 7)", icon: ChartNoAxesCombined },
       { href: "/finance/equity", label: "Changes in equity", icon: Scale },

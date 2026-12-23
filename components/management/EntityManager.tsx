@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { modules, type Field } from "@/lib/management/registry";
+import { customerLabel, type FinanceCustomer } from "@/lib/management/customer";
 import { saveRecord, recordApproval } from "@/lib/management/actions";
 import type { DocumentBrand } from "@/lib/documents/brand";
 import type { AccountRow } from "@/lib/accounting/engine";
@@ -109,6 +110,7 @@ export default function EntityManager({
   accounts = [],
   journals = [],
   accountingConfig,
+  linkedCustomers = [],
 }: {
   entity: string;
   rows: any[];
@@ -117,6 +119,7 @@ export default function EntityManager({
   brand?: DocumentBrand;
   accounts?: AccountRow[];
   journals?: { id: string; journal_no: string; status: string; currency?: string; entry_date?: string }[];
+  linkedCustomers?: FinanceCustomer[];
   accountingConfig?: { reportingCurrency: string; precision: number; fxRateSource: string };
 }) {
   const def = modules[entity];
@@ -126,7 +129,12 @@ export default function EntityManager({
   const canPostToGl = isPostingSubledger && accounts.length > 0;
   const accountMap = new Map(accounts.map((a) => [a.id, a]));
   const journalMap = new Map(journals.map((j) => [j.id, j]));
+  const [chosenCustomers, setChosenCustomers] = useState<FinanceCustomer[]>([]);
+  const customers = [...chosenCustomers, ...linkedCustomers];
+  const customerMap = new Map(customers.map((customer) => [customer.id, customer]));
+  const hasCustomer = entity === "quotes" || entity === "invoices";
   const [q, setQ] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
   const [selected, setSelected] = useState<any>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
@@ -141,6 +149,9 @@ export default function EntityManager({
   const router = useRouter();
 
   function formatResolvedCell(key: string, value: unknown): string {
+    if (key === "student_id" && typeof value === "string" && customerMap.has(value)) {
+      return customerLabel(customerMap.get(value)!);
+    }
     if ((key === "debit_account_id" || key === "credit_account_id") && typeof value === "string" && value) {
       const a = accountMap.get(value);
       return a ? `${a.account_code} · ${a.account_name}` : value;
@@ -205,8 +216,8 @@ export default function EntityManager({
   }
 
   const filtered = rows.filter((r) =>
-    def.columns
-      .map((k) => String(r[k] ?? ""))
+    [...def.columns, ...(hasCustomer ? ["student_id"] : [])]
+      .map((k) => formatResolvedCell(k, r[k]))
       .join(" ")
       .toLowerCase()
       .includes(q.toLowerCase()),
@@ -242,12 +253,14 @@ export default function EntityManager({
       if (entity === "invoices") {
         meta.push(
           { label: "Due Date", value: formatCell(row.due_date) },
-          { label: "Customer Profile ID", value: formatCell(row.student_id) },
+          { label: "Customer", value: formatCell(customerMap.get(row.student_id)?.full_name) },
+          { label: "Customer Profile ID", value: formatCell(customerMap.get(row.student_id)?.student_code || row.student_id) },
         );
       } else if (entity === "quotes") {
         meta.push(
           { label: "Valid Until", value: formatCell(row.validity_until) },
-          { label: "Customer Profile ID", value: formatCell(row.student_id) },
+          { label: "Customer", value: formatCell(customerMap.get(row.student_id)?.full_name) },
+          { label: "Customer Profile ID", value: formatCell(customerMap.get(row.student_id)?.student_code || row.student_id) },
         );
       } else if (entity === "receipts") {
         meta.push(
@@ -496,6 +509,7 @@ export default function EntityManager({
     setFeedback("");
     setIsError(false);
     setReason("");
+    setEditorOpen(true);
     dialog.current?.showModal();
     if (dialogBody.current) dialogBody.current.scrollTop = 0;
   }
@@ -627,6 +641,7 @@ export default function EntityManager({
               {def.columns.map((k) => (
                 <th key={k}>{k.replace(/_placeholder/g, "").replace(/_/g, " ").toUpperCase()}</th>
               ))}
+              {hasCustomer && <th>CUSTOMER / STUDENT</th>}
               {isPostingSubledger && <th>GL JOURNAL</th>}
               {entity === "decisions" && <th>RECORDED APPROVALS</th>}
               <th>ACTIONS</th>
@@ -645,6 +660,7 @@ export default function EntityManager({
                     {i === 0 ? <strong>{formatResolvedCell(k, r[k])}</strong> : formatResolvedCell(k, r[k])}
                   </td>
                 ))}
+                {hasCustomer && <td>{formatResolvedCell("student_id", r.student_id)}</td>}
                 {isPostingSubledger && (
                   <td>
                     {linkedJournal && linkedJournal.status !== "cancelled" ? (
@@ -741,7 +757,7 @@ export default function EntityManager({
             })}
             {!filtered.length && (
               <tr>
-                <td colSpan={def.columns.length + (entity === "decisions" ? 2 : 1) + (isPostingSubledger ? 1 : 0)}>
+                <td colSpan={def.columns.length + (hasCustomer ? 1 : 0) + (entity === "decisions" ? 2 : 1) + (isPostingSubledger ? 1 : 0)}>
                   <div className="empty-state">
                     <h3>No matching records</h3>
                     <p>
@@ -764,6 +780,7 @@ export default function EntityManager({
 
       <dialog
         ref={dialog}
+        onClose={() => setEditorOpen(false)}
         className="detail-dialog management-dialog"
         aria-label={`${!editable ? "View" : selected ? "Edit" : "Create"} ${def.title}`}
         onClick={(e) => {
@@ -850,7 +867,7 @@ export default function EntityManager({
             </div>
           )}
 
-          {editable ? (
+          {editable ? editorOpen && (
             <form
               id={formId}
               onSubmit={submit}
@@ -869,6 +886,11 @@ export default function EntityManager({
                 values={values}
                 disabled={busy}
                 accounts={accounts}
+                customers={customers}
+                onCustomerChange={(id, customer) => {
+                  if (customer) setChosenCustomers((prev) => prev.some((x) => x.id === customer.id) ? prev : [...prev, customer]);
+                  setValues((x) => ({ ...x, student_id: id }));
+                }}
                 onChange={(k, v) => setValues((x) => ({ ...x, [k]: v }))}
               />
             </form>

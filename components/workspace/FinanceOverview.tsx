@@ -45,6 +45,8 @@ export type LiveFinanceSummary = {
   totalAssets: number;
   totalLiabilities: number;
   totalEquityWithEarnings: number;
+  salesRevenue: number;
+  totalExpenses: number;
   netProfitPeriod: number;
   booksInAgreement: boolean;
   unpostedSubledgerCount: number;
@@ -84,9 +86,27 @@ export default function FinanceOverview({
   const statCards = liveSummary
     ? [
         {
-          title: "Cash & bank (posted GL)",
+          title: "Total sales revenue",
+          value: `${cur} ${fmtMoney(liveSummary.salesRevenue, prec)}`,
+          note: "Recognised sales, net of discounts and returns · posted GL",
+          icon: BadgeDollarSign,
+        },
+        {
+          title: "Total expenses",
+          value: `${cur} ${fmtMoney(liveSummary.totalExpenses, prec)}`,
+          note: "Recognised expenses · posted GL",
+          icon: Receipt,
+        },
+        {
+          title: "Balance · Net profit / (loss)",
+          value: `${cur} ${fmtMoney(liveSummary.netProfitPeriod, prec)}`,
+          note: "Sales and other income less expenses · not cash balance",
+          icon: ChartNoAxesCombined,
+        },
+        {
+          title: "Cash & bank balance",
           value: `${cur} ${fmtMoney(liveSummary.totalCashBalance, prec)}`,
-          note: `${liveSummary.postedJournalsCount} posted journal(s) · POSB, EcoCash, wallets & cash`,
+          note: "Posted cash, bank and mobile-wallet balances",
           icon: Landmark,
         },
         {
@@ -94,12 +114,6 @@ export default function FinanceOverview({
           value: `${cur} ${fmtMoney(liveSummary.totalReceivables, prec)}`,
           note: `Customer advances: ${cur} ${fmtMoney(liveSummary.totalCustomerAdvances, prec)}`,
           icon: Wallet,
-        },
-        {
-          title: "Net profit / (loss)",
-          value: `${cur} ${fmtMoney(liveSummary.netProfitPeriod, prec)}`,
-          note: `Assets ${cur} ${fmtMoney(liveSummary.totalAssets, prec)} · L+E ${cur} ${fmtMoney(liveSummary.totalLiabilities + liveSummary.totalEquityWithEarnings, prec)}`,
-          icon: ChartNoAxesCombined,
         },
         {
           title: "Invoices & sub-ledger",
@@ -121,18 +135,18 @@ export default function FinanceOverview({
         {
           title: "Receivables",
           value: "—",
-          note: "Owner or finance role required for GL totals",
+          note: error ? "Ledger totals unavailable" : "Owner or finance role required for GL totals",
           icon: Wallet,
         },
         {
           title: "Cash & bank balances",
           value: "—",
-          note: "Owner or finance role required for GL totals",
+          note: error ? "Ledger totals unavailable" : "Owner or finance role required for GL totals",
           icon: Landmark,
         },
         {
           title: "Accounting controls",
-          value: "Restricted",
+          value: error ? "Unavailable" : "Restricted",
           note: "Database RLS protects ledger balances",
           icon: LockKeyhole,
         },
@@ -155,6 +169,9 @@ export default function FinanceOverview({
           <Link className="exec-button ghost" href={url("/finance/accounting")}>
             <BookOpenCheck size={14} /> Accounting controls
           </Link>
+          {!preview && <Link className="exec-button ghost" href="/finance/profit-loss">
+            <ChartNoAxesCombined size={14} /> Profit or loss
+          </Link>}
           <Link className="exec-button primary" href={url("/finance/invoices")}>
             <Receipt size={14} /> Invoice register
           </Link>
@@ -206,7 +223,7 @@ export default function FinanceOverview({
             )}
           </div>
         </div>
-      ) : (
+      ) : !error && (
         <div className="info-note" style={{ marginTop: 0 }}>
           <ShieldCheck size={18} />
           <span>
@@ -223,7 +240,8 @@ export default function FinanceOverview({
         </div>
       )}
 
-      <div className="stat-grid">
+      {liveSummary && <p className="quiet-note" style={{ marginBottom: 10 }}>Totals cover all posted journal dates in {cur}. Unposted invoices and receipts are excluded from ledger totals.</p>}
+      <div className="stat-grid finance-stat-grid">
         {statCards.map((x) => (
           <div className="stat-card" key={x.title}>
             <div className="stat-top">

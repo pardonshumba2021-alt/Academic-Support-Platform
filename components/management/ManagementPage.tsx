@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { workspaceAccess } from "@/lib/workspace/access";
+import type { FinanceCustomer } from "@/lib/management/customer";
 import { modules, settings } from "@/lib/management/registry";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
@@ -369,6 +370,13 @@ export default async function ManagementPage({
     reviews = r.data || [];
   }
 
+  const linkedIds = ["invoices", "quotes"].includes(module)
+    ? Array.from(new Set<string>((data || []).flatMap((row: any) => row.student_id ? [row.student_id] : [])))
+    : [];
+  const linkedCustomers: FinanceCustomer[] = linkedIds.length
+    ? (await supabase.rpc("workspace_finance_customers", { p_linked_ids: linkedIds })).data || []
+    : [];
+
   // Load Chart of Accounts, linked journals, and FX config for posting finance sub-ledgers
   const isPostingSubledger = ["invoices", "receipts", "expenses"].includes(module);
   const canReadAccounting = ["owner", "finance"].includes(profile.role);
@@ -416,6 +424,7 @@ export default async function ManagementPage({
         reviews={reviews}
         brand={brand}
         accounts={accounts}
+        linkedCustomers={linkedCustomers}
         journals={journals}
         accountingConfig={accountingConfig}
       />

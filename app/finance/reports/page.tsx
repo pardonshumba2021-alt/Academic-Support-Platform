@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { workspaceAccess } from "@/lib/workspace/access";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
@@ -73,6 +74,7 @@ export default async function Page() {
         title="Download, print & share branded reports."
         description="Export live commercial registers and posted-ledger accounting statements as PDF (with the official platform logo), CSV, or Excel (.xls), and share summaries directly via Email or WhatsApp."
       />
+      {canReadAccounting && <Link href="/finance/profit-loss" className="exec-button ghost" style={{ marginBottom: 16 }}>View statement of profit or loss</Link>}
       <ReportsCentre
         brand={brand}
         role={profile.role}

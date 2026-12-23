@@ -3,6 +3,29 @@ import { workspaceAccess } from "@/lib/workspace/access";
 import { publicConfig } from "@/lib/management/public-config";
 import { documentBrandFromConfig } from "@/lib/documents/brand";
 
+// PostgREST caps individual responses. Count in the first request so a capped
+// response is not mistaken for a complete ledger.
+async function loadAccountingRows(supabase: Awaited<ReturnType<typeof workspaceAccess>>["supabase"], table: string) {
+  const size = 500;
+  const fetchPage = (start: number, count = false) => supabase.from(table)
+    .select("*", count ? { count: "exact" } : undefined)
+    .order("id", { ascending: true }).range(start, start + size - 1);
+  const first = await fetchPage(0, true);
+  if (first.error) return first;
+  const data: any[] = [...(first.data || [])];
+  const count = first.count ?? data.length;
+  while (data.length < count) {
+    const page = await fetchPage(data.length);
+    if (page.error) return { data: null, error: page.error };
+    if (!page.data?.length) break;
+    data.push(...page.data);
+  }
+  if (data.length !== count || new Set(data.map((row) => row.id)).size !== data.length) {
+    return { data: null, error: { message: "The ledger changed while loading. Refresh to retry." } };
+  }
+  return { data, error: null };
+}
+
 export async function loadFinanceBooksData() {
   const [{ supabase, profile }, cfg] = await Promise.all([
     workspaceAccess(["owner", "finance", "admin"]),
@@ -30,17 +53,13 @@ export async function loadFinanceBooksData() {
       ? supabase.from("accounting_configuration").select("*").eq("id", 1).maybeSingle()
       : Promise.resolve({ data: null, error: null } as any),
     canReadAccounting
-      ? supabase.from("accounting_accounts").select("*").order("account_code")
+      ? loadAccountingRows(supabase, "accounting_accounts")
       : Promise.resolve({ data: [], error: null } as any),
     canReadAccounting
-      ? supabase
-          .from("accounting_journals")
-          .select("*")
-          .order("entry_date", { ascending: false })
-          .limit(1000)
+      ? loadAccountingRows(supabase, "accounting_journals")
       : Promise.resolve({ data: [], error: null } as any),
     canReadAccounting
-      ? supabase.from("accounting_journal_lines").select("*").limit(5000)
+      ? loadAccountingRows(supabase, "accounting_journal_lines")
       : Promise.resolve({ data: [], error: null } as any),
     canReadAccounting
       ? supabase

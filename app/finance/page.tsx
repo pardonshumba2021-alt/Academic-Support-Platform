@@ -1,5 +1,6 @@
 import FinanceOverview from "@/components/workspace/FinanceOverview";
 import { loadFinanceBooksData } from "@/lib/accounting/loader";
+import { summarizeProfitLoss } from "@/lib/accounting/profit-loss";
 import { computeAccountingBooks } from "@/lib/accounting/engine";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,8 @@ export const metadata = { title: "Finance Centre" };
 
 export default async function Page() {
   const data = await loadFinanceBooksData();
-  const books = data.canReadAccounting
+  const error = data.error || (data.canReadAccounting && !data.config.reporting_currency ? "Reporting currency is not configured. Review Accounting controls before using these totals." : undefined);
+  const books = data.canReadAccounting && !error
     ? computeAccountingBooks({
         config: data.config,
         accounts: data.accounts,
@@ -22,6 +24,8 @@ export default async function Page() {
       })
     : null;
 
+  const profitLoss = books ? summarizeProfitLoss(books) : null;
+
   return (
     <FinanceOverview
       invoices={data.invoices.map((r) => ({
@@ -33,9 +37,9 @@ export default async function Page() {
         due_date: r.due_date,
         created_at: r.created_at,
       }))}
-      error={data.error || undefined}
+      error={error}
       liveSummary={
-        books
+        books && profitLoss
           ? {
               postingEnabled: Boolean(data.config.posting_enabled),
               accountingBasis: String(data.config.accounting_basis || "unresolved"),
@@ -55,6 +59,8 @@ export default async function Page() {
               totalAssets: books.totalAssets,
               totalLiabilities: books.totalLiabilities,
               totalEquityWithEarnings: books.totalEquityWithEarnings,
+              salesRevenue: profitLoss.salesRevenue,
+              totalExpenses: profitLoss.totalExpenses,
               netProfitPeriod: books.netProfitPeriod,
               booksInAgreement: books.booksInAgreement,
               unpostedSubledgerCount: books.totalUnpostedSubledger,

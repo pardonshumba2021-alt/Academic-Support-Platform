@@ -1,6 +1,7 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
 import { modules, settings, type Field } from "./registry";
+import { PROFILE_UUID, type FinanceCustomer } from "./customer";
 
 export type ActionResult<T = any> = { ok: true; record: T } | { ok: false; error: string };
 
@@ -16,7 +17,7 @@ function pickAllowedFields(fields: Field[], values: Record<string, unknown>): Re
     if (Object.prototype.hasOwnProperty.call(values, field.key) && values[field.key] !== undefined) {
       if (field.type === "checkbox") {
         clean[field.key] = values[field.key] === true;
-      } else if (field.type === "account") {
+      } else if (field.type === "account" || field.type === "customer") {
         const raw = typeof values[field.key] === "string" ? values[field.key] : "";
         clean[field.key] = String(raw).trim() === "" ? null : String(raw).trim();
       } else {
@@ -46,12 +47,21 @@ export async function saveRecord(
     return { ok: false, error: "This record type is read-only through this interface." };
   }
   const cleanValues = pickAllowedFields(def.fields, values || {});
+  if (typeof cleanValues.student_id === "string" && !PROFILE_UUID.test(cleanValues.student_id)) {
+    return { ok: false, error: "Select a registered customer from the list instead of entering an ID manually." };
+  }
   return rpc<any>("workspace_save_record", {
     p_entity: entity,
     p_record_id: id,
     p_values: cleanValues,
     p_expected_revision: expectedRevision,
   });
+}
+
+export async function searchFinanceCustomers(query: string): Promise<ActionResult<FinanceCustomer[]>> {
+  if (typeof query !== "string" || query.length > 100) return { ok: false, error: "Enter a name or student ID (up to 100 characters)." };
+  const result = await rpc<FinanceCustomer[]>("workspace_finance_customers", { p_query: query.trim() });
+  return result.ok ? result : { ok: false, error: "The customer directory is unavailable. Check your finance permissions and database setup." };
 }
 
 export async function saveSetting(

@@ -1,5 +1,7 @@
 "use client";
 import type { Field } from "@/lib/management/registry";
+import CustomerField from "./CustomerField";
+import type { FinanceCustomer } from "@/lib/management/customer";
 import type { AccountRow } from "@/lib/accounting/engine";
 
 const INTEGER_KEYS = new Set(["sort_order", "required_approvals", "quote_validity_days"]);
@@ -11,12 +13,16 @@ export default function Fields({
   onChange,
   disabled = false,
   accounts = [],
+  customers = [],
+  onCustomerChange,
 }: {
   fields: Field[];
   values: Record<string, unknown>;
   onChange: (key: string, value: unknown) => void;
   disabled?: boolean;
   accounts?: AccountRow[];
+  customers?: FinanceCustomer[];
+  onCustomerChange?: (id: string, customer?: FinanceCustomer) => void;
 }) {
   const activeReviewed = accounts
     .filter((a) => a.is_active && a.is_reviewed)
@@ -26,7 +32,10 @@ export default function Fields({
 
   return (
     <div className="management-fields">
-      {fields.map((f) => (
+      {fields.map((f) => f.type === "customer" ? (
+        <CustomerField key={f.key} label={f.label} value={String(values[f.key] ?? "")} disabled={disabled}
+          customers={customers} onChange={(id, customer) => onCustomerChange ? onCustomerChange(id, customer) : onChange(f.key, id)} />
+      ) : (
         <label key={f.key} className={`management-field ${f.type === "textarea" ? "wide" : ""}`}>
           <span>
             {f.label}

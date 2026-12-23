@@ -183,3 +183,11 @@ body:has(dialog[open]),body:has(.workspace-modal-backdrop){overflow:hidden}
   .role-cell-meta small{font-size:9.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .role-toggle-btn{min-width:78px;min-height:40px;font-size:11px!important;padding:7px 10px}
 }
+
+@media (min-width: 1001px) {
+  .finance-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.profit-loss-period { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 18px; }
+.profit-loss-period label { display: grid; gap: 5px; }
+.profit-loss-amount { white-space: nowrap; text-align: right !important; font-variant-numeric: tabular-nums; }
+.profit-loss-total { background: #81b9a70c; color: var(--mint); }

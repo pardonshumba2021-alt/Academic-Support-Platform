@@ -1,7 +1,7 @@
 export type Field = {
   key: string;
   label: string;
-  type?: "text" | "email" | "url" | "number" | "date" | "textarea" | "select" | "checkbox" | "account";
+  type?: "text" | "email" | "url" | "number" | "date" | "textarea" | "select" | "checkbox" | "account" | "customer";
   required?: boolean;
   options?: string[];
   min?: number;
@@ -253,7 +253,7 @@ export const modules: Record<string, ModuleDef> = {
     create: true,
     fields: [
       text("invoice_no", "Invoice number", true),
-      text("student_id", "Customer profile ID"),
+      { key: "student_id", label: "Customer / student name", type: "customer" },
       { key: "amount", label: "Amount", type: "number", min: 0 },
       text("currency", "Currency (e.g. USD, ZWG)", true),
       { key: "due_date", label: "Due date", type: "date" },
@@ -282,7 +282,7 @@ export const modules: Record<string, ModuleDef> = {
     create: true,
     fields: [
       text("quote_no", "Quote number", true),
-      text("student_id", "Customer profile ID"),
+      { key: "student_id", label: "Customer / student name", type: "customer" },
       { key: "amount", label: "Amount", type: "number", min: 0 },
       text("currency", "Currency (e.g. USD, ZWG)", true),
       { key: "validity_until", label: "Valid until", type: "date" },
