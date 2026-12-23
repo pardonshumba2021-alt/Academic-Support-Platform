@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { COMMUNITY_BUCKET, COMMUNITY_FILES, COMMUNITY_ID, MAX_COMMUNITY_FILE, TOPICS } from "./data";
+import { COMMUNITY_BUCKET, COMMUNITY_FILES, COMMUNITY_ID, MAX_COMMUNITY_FILE, PHOTO_TYPES, TOPICS } from "./data";
 
-type Status = { error?: string };
+type Status = { error?: string; ok?: string };
 const text = (form: FormData, name: string) => String(form.get(name) || "").trim();
 const uuid = (value: string) => COMMUNITY_ID.test(value) ? value : null;
 const activePaths = () => { revalidatePath("/dashboard/messages"); revalidatePath("/admin/community"); };
@@ -75,6 +75,91 @@ export async function communityControl(_: Status, form: FormData): Promise<Statu
     : action === "follow" ? await db.rpc("community_follow", { p_post:id, p_follow:enabled })
     : action === "moderate-group" ? await db.rpc("community_moderate_group", { p_group:id, p_hidden:enabled })
     : action === "moderate" ? await db.rpc("community_moderate", { p_post:id, p_hidden:enabled }) : null;
+  if (!result || result.error) return { error: "Could not complete this action. Check your permissions and try again." };
+  activePaths();
+  return {};
+}
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+type Upload = { key: string | null; type: string | null; error?: string };
+
+async function uploadImage(db: Db, userId: string, file: FormDataEntryValue | null): Promise<Upload> {
+  if (!(file instanceof File) || !file.size) return { key: null, type: null };
+  const ext = file.name.split(".").pop()?.toLowerCase() || "";
+  const mime = Object.hasOwn(COMMUNITY_FILES, ext) ? COMMUNITY_FILES[ext as keyof typeof COMMUNITY_FILES] : null;
+  if (!mime || !PHOTO_TYPES.includes(mime) || file.size > MAX_COMMUNITY_FILE) return { key: null, type: null, error: "Choose a JPG, PNG or WebP image up to 3 MB." };
+  if (!validSignature(new Uint8Array(await file.slice(0,12).arrayBuffer()),ext)) return { key: null, type: null, error: "The image does not match the selected file format." };
+  const key = `${userId}/${crypto.randomUUID()}`;
+  const { error } = await db.storage.from(COMMUNITY_BUCKET).upload(key,file,{contentType:mime, upsert:false, cacheControl:"0"});
+  if (error) return { key: null, type: null, error: "The image could not be uploaded. Check your connection and try again." };
+  return { key, type: mime };
+}
+
+export async function saveCommunityProfile(_: Status, form: FormData): Promise<Status> {
+  const bio = text(form,"bio"), area = text(form,"study_area");
+  const interests = text(form,"interests").split(",").map((tag) => tag.trim()).filter(Boolean);
+  if (bio.length > 160) return { error: "Keep your bio to 160 characters or fewer." };
+  if (area.length > 80) return { error: "Keep your study area to 80 characters or fewer." };
+  if (interests.length > 5 || interests.some((tag) => tag.length > 30)) return { error: "Add up to 5 interests, each 30 characters or fewer." };
+  const { db, user } = await getContext();
+  if (!user) return { error: "Sign in with a verified account to edit your profile." };
+  const { data: current } = await db.from("community_profiles").select("photo_key,photo_type").eq("user_id",user.id).maybeSingle();
+  const upload = await uploadImage(db, user.id, form.get("photo"));
+  if (upload.error) return { error: upload.error };
+  const { error } = await db.rpc("community_save_profile", {
+    p_bio: bio, p_study_area: area || null, p_interests: interests,
+    p_photo_key: upload.key ?? current?.photo_key ?? null, p_photo_type: upload.type ?? current?.photo_type ?? null,
+  });
+  if (error) {
+    if (upload.key) await db.storage.from(COMMUNITY_BUCKET).remove([upload.key]);
+    return { error: error.code === "22023" ? error.message : "Your profile could not be saved. Check the details and try again." };
+  }
+  if (upload.key && current?.photo_key && current.photo_key !== upload.key) await db.storage.from(COMMUNITY_BUCKET).remove([current.photo_key]);
+  activePaths();
+  return { ok: "Profile saved." };
+}
+
+export async function publishCommunityStory(_: Status, form: FormData): Promise<Status> {
+  const body = text(form,"body");
+  if (body.length > 280) return { error: "Keep stories to 280 characters or fewer." };
+  const { db, user } = await getContext();
+  if (!user) return { error: "Sign in with a verified account to share a story." };
+  const upload = await uploadImage(db, user.id, form.get("image"));
+  if (upload.error) return { error: upload.error };
+  if (!body && !upload.key) return { error: "Add some text or an image to share a story." };
+  const { error } = await db.rpc("community_publish_story", { p_body: body, p_image_key: upload.key, p_image_type: upload.type });
+  if (error) {
+    if (upload.key) await db.storage.from(COMMUNITY_BUCKET).remove([upload.key]);
+    return { error: error.code === "22023" ? error.message : "Your story could not be shared. Check your connection and try again." };
+  }
+  activePaths();
+  return { ok: "Story shared. It stays visible for 24 hours." };
+}
+
+export async function communitySocialAction(_: Status, form: FormData): Promise<Status> {
+  const intent = text(form,"intent"), id = uuid(text(form,"id")), enabled = text(form,"enabled") === "true";
+  const value = Number(text(form,"value"));
+  const { db, user } = await getContext();
+  if (!user) return { error: "Sign in to continue." };
+  if (intent === "mark-read") {
+    const { error } = await db.rpc("community_mark_notifications_read");
+    if (error) return { error: "Could not update your activity. Try again." };
+    activePaths();
+    return {};
+  }
+  if (!id) return { error: "Invalid request." };
+  if (intent === "delete-story") {
+    const { data, error } = await db.rpc("community_delete_story", { p_story: id });
+    if (error) return { error: "This story could not be removed." };
+    if (data) await db.storage.from(COMMUNITY_BUCKET).remove([data]);
+    activePaths();
+    return { ok: "Story removed." };
+  }
+  const result = intent === "follow-student" ? await db.rpc("community_follow_student", { p_student:id, p_follow:enabled })
+    : intent === "block" ? await db.rpc("community_block", { p_student:id, p_block:enabled })
+    : intent === "dismiss" ? await db.rpc("community_dismiss_suggestion", { p_student:id })
+    : intent === "react" ? await db.rpc("community_react", { p_post:id, p_value:[-1,0,1].includes(value) ? value : 0 })
+    : intent === "moderate-story" ? await db.rpc("community_moderate_story", { p_story:id, p_hidden:enabled }) : null;
   if (!result || result.error) return { error: "Could not complete this action. Check your permissions and try again." };
   activePaths();
   return {};

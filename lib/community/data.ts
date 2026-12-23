@@ -15,3 +15,13 @@ export type Post = {
   created_at: string; hidden: boolean;
 };
 export type Group = { id: string; name: string; description: string; hidden: boolean };
+export const PHOTO_TYPES: string[] = ["image/jpeg", "image/png", "image/webp"];
+export type CommunityProfileCard = {
+  id: string; name: string; is_founder: boolean; is_self: boolean; bio: string; study_area: string | null;
+  interests: string[]; has_photo: boolean; following: boolean; blocked: boolean;
+};
+export type Suggestion = { user_id: string; name: string; study_area: string | null; is_founder: boolean; has_photo: boolean; reason: string };
+export type Story = { id: string; author_id: string; body: string; image_key: string | null; image_type: string | null; created_at: string; expires_at: string; hidden: boolean };
+export type Notice = { kind: "followed" | "liked"; actor_name: string; post_id: string | null; created_at: string; read_at: string | null };
+export const avatarUrl = (id: string) => `/dashboard/messages/people/${id}/photo`;
+export const storyImageUrl = (id: string) => `/dashboard/messages/stories/${id}/image`;

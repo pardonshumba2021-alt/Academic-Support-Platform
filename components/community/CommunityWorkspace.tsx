@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Compass, FileText, HeartHandshake, LockKeyhole, MessageCircle, MessagesSquare, ShieldCheck, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass, FileText, HeartHandshake, LockKeyhole, MessageCircle, MessagesSquare, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { workspaceAccess } from "@/lib/workspace/access";
 import { COMMUNITY_ID, TOPICS, type Group, type Post } from "@/lib/community/data";
 import { Composer, Control, GroupForm } from "./CommunityForms";
+import { ReactionButtons } from "./SocialForms";
+import { Avatar, PeopleView, ProfileView } from "./PeopleWorkspace";
 import "./community.css";
 
 const VIEWS = [
-  ["all", "All discussions", MessagesSquare], ["following", "Following", HeartHandshake],
+  ["all", "All discussions", MessagesSquare], ["following", "Following", HeartHandshake], ["people", "Profiles & stories", UserRound],
   ["general", "General", Compass], ["experiences", "Experiences", HeartHandshake],
   ["questions", "Questions & feedback", MessageCircle], ["groups", "Peer support groups", UsersRound],
   ["feedback", "Private feedback", LockKeyhole],
@@ -27,8 +29,8 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
     Object.entries(params).forEach(([key,value]) => { if (value != null && value !== "") query.set(key,String(value)); });
     return `${base}${query.size ? `?${query.toString()}` : ""}`;
   };
-  const requested = esc(sp.view), threadId = uuid(esc(sp.thread)), groupId = uuid(esc(sp.group));
-  const view = VIEWS.some(([slug]) => slug === requested && !(staff && slug === "following")) ? requested : "all";
+  const requested = esc(sp.view), threadId = uuid(esc(sp.thread)), groupId = uuid(esc(sp.group)), studentId = uuid(esc(sp.student));
+  const view = VIEWS.some(([slug]) => slug === requested && !(staff && (slug === "following" || slug === "people"))) ? requested : "all";
   const page = Math.max(1,Math.min(1000,Number.parseInt(esc(sp.page),10) || 1));
   const offset = (page-1)*SIZE;
   const sort = esc(sp.sort) === "oldest" ? "oldest" : "newest";
@@ -47,7 +49,7 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
   const threadGroupHidden = threadGroup ? (await supabase.from("community_groups").select("hidden").eq("id",threadGroup).maybeSingle()).data?.hidden : false;
   const [membershipRes, feedRes] = await Promise.all([
     group && !staff ? supabase.from("community_memberships").select("group_id").eq("student_id",user.id).eq("group_id",group.id).maybeSingle() : blank,
-    !threadId && (view !== "groups" || group) ? supabase.rpc("community_feed",{p_section: group ? "group" : view,p_group:group?.id || null,p_offset:offset}) : empty,
+    !threadId && view !== "people" && (view !== "groups" || group) ? supabase.rpc("community_feed",{p_section: group ? "group" : view,p_group:group?.id || null,p_offset:offset}) : empty,
   ]);
   const failed = [threadRes,repliesRes,groupRes,directoryRes,followRes,membershipRes,feedRes].some((response) => response.error);
   if (!failed && ((threadId && !thread) || (!threadId && groupId && view === "groups" && !group))) notFound();
@@ -64,17 +66,24 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
       {total > SIZE && <Link className="exec-button ghost" href={uri({...p,page:page+1})}>Next <ArrowRight size={14} /></Link>}
     </nav>
   );
+  const shown = [thread, ...replies, ...posts].filter((post): post is Post => Boolean(post));
+  const shownIds = shown.map((post) => post.id);
+  const authorIds = [...new Set(shown.map((post) => post.author_id))];
+  const [reactionRes, photoRes] = await Promise.all([
+    !staff && shownIds.length ? supabase.rpc("community_post_reactions", { p_ids: shownIds }) : empty,
+    authorIds.length ? supabase.from("community_profiles").select("user_id").in("user_id", authorIds).not("photo_key", "is", null) : empty,
+  ]);
+  const stats = new Map(((reactionRes.data || []) as { post_id: string; likes: number | string; mine: number | null }[]).map((row) => [row.post_id, row]));
+  const withPhoto = new Set(((photoRes.data || []) as { user_id: string }[]).map((row) => row.user_id));
   function card(post: Post, full = false) {
     const link = uri({thread:post.parent_id || post.id});
     const file = `/dashboard/messages/files/${post.id}`;
     const isImage = post.attachment_type?.startsWith("image/");
-    const words = post.author_name.trim().split(/\s+/);
-    const initials = (words[0]?.[0] || "S") + (words.length > 1 ? words.at(-1)?.[0] || "" : "");
     return (
       <article className={`community-card${post.hidden ? " community-hidden" : ""}`} key={post.id}>
         <div className="community-byline">
-          <span className="community-avatar" aria-hidden="true">{initials.toUpperCase()}</span>
-          <div><strong>{post.author_name}{post.author_is_founder && <ShieldCheck className="community-founder-mark" size={14} aria-label="Verified founder reply" />}</strong><time dateTime={post.created_at}>{date.format(new Date(post.created_at))}</time></div>
+          <Avatar id={post.author_id} name={post.author_name} hasPhoto={withPhoto.has(post.author_id)} />
+          <div><strong>{staff || post.author_is_founder ? post.author_name : <Link href={uri({view:"people",student:post.author_id})}>{post.author_name}</Link>}{post.author_is_founder && <ShieldCheck className="community-founder-mark" size={14} aria-label="Verified founder reply" />}</strong><time dateTime={post.created_at}>{date.format(new Date(post.created_at))}</time></div>
           {!post.parent_id && <span className="community-chip">{TOPICS[post.scope]}</span>}
           {post.hidden && <span className="community-chip">Hidden from students</span>}
         </div>
@@ -88,6 +97,7 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
         </div>}
         <div className="community-card-actions">
           {!full && <Link href={link} className="exec-button ghost"><MessageCircle size={14} /> View discussion</Link>}
+          {!staff && post.scope !== "feedback" && post.author_id !== user.id && <ReactionButtons id={post.id} mine={stats.get(post.id)?.mine ?? null} likes={Number(stats.get(post.id)?.likes ?? 0)} />}
           {!staff && post.scope !== "feedback" && post.author_id !== user.id && !post.author_is_founder && (
             <Control intent="follow" id={post.id} enabled={!followed.has(post.author_id)} label={followed.has(post.author_id) ? "Unfollow" : "Follow student"} />
           )}
@@ -107,7 +117,7 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
       </header>
       <div className="community-layout">
         <aside className="community-side" aria-label="Discussion navigation">
-          <nav>{VIEWS.filter(([slug]) => !(staff && slug === "following")).map(([slug,label,Icon],index) => (
+          <nav>{VIEWS.filter(([slug]) => !(staff && (slug === "following" || slug === "people"))).map(([slug,label,Icon],index) => (
             <Link key={slug} className={`${selected === slug ? "on" : ""}${index === 2 || slug === "feedback" ? " community-nav-break" : ""}`} aria-current={selected === slug ? "page" : undefined} href={uri({view:slug})}><Icon size={17} /> {label}</Link>
           ))}</nav>
           <div className="community-side-note"><LockKeyhole size={16} /><div><strong>Who can see this?</strong><p>Founders can review discussions and attachments. Share only files you have permission to share. Students see the community feed and groups they join. Private feedback stays between its author and the founders.</p></div></div>
@@ -121,7 +131,7 @@ export default async function CommunityWorkspace({ staff = false, searchParams }
             {replies.length === 0 && <p className="community-muted">No replies yet.</p>}
             {pagination(replies.length,{thread:thread.id,sort})}
             {!thread.hidden && !threadGroupHidden && <Composer scope={thread.scope} parent={thread.id} staff={staff} audience={audience(thread.scope)} />}
-          </> : view === "groups" ? group ? <>
+          </> : view === "people" && !staff ? (studentId ? <ProfileView supabase={supabase} userId={user.id} studentId={studentId} base={base} /> : <PeopleView supabase={supabase} userId={user.id} base={base} />) : view === "groups" ? group ? <>
             <Link className="community-back" href={uri({view:"groups"})}><ArrowLeft size={16} /> All peer groups</Link>
             <section className="community-card community-section-head"><div><div className="community-kicker">PEER SUPPORT GROUP</div><h2>{group.name}</h2><p>{group.description}</p>{group.hidden && <span className="community-chip">Hidden from students</span>}</div>
               {staff && <Control intent="moderate-group" id={group.id} enabled={!group.hidden} label={group.hidden ? "Restore group" : "Hide group"} />}

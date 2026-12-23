@@ -16,3 +16,14 @@
 ## Local tests
 
 Run `npm run typecheck`, `npm run lint`, and `npm run build` from the repository root. Install the test dependencies under `tests/workspace`, then run `node tests/workspace/student-community.mjs` from the root for a PostgreSQL-engine role/visibility regression test. This test does not exercise the deployed Supabase Storage HTTP service or production accounts.
+
+## Student profiles, stories and reactions
+
+- Migration `20261223090104_student_profiles_social.sql` is applied to production Supabase (`ocknwfcojeltedzgdbxv`). Do not run it again.
+- New tables: `community_profiles`, `community_stories`, `community_reactions`, `community_blocks`, `community_suggestion_dismissals`, `community_notifications`.
+- Profile photos and story images use the private `student-community` bucket and are served only through `/dashboard/messages/people/[id]/photo` and `/dashboard/messages/stories/[id]/image`, which re-check permissions on every request.
+- Stories are visible only to their author, founders and students who follow the author. They expire after 24 hours by query filter, not only in the UI.
+- Likes are counted publicly per post; dislikes are private to the student who chose them and never notify anyone.
+- Suggestions rank founders first, then students in the same study area, shared groups and recent posters. They never return totals and exclude followed, blocked and dismissed students.
+- Blocking hides profiles, posts, stories and photos in both directions and removes follows between the two students.
+- Verification: `node tests/workspace/student-profiles.mjs` and `node tests/workspace/student-community.mjs` both pass locally. A live signed-in browser test is still required after deployment.
